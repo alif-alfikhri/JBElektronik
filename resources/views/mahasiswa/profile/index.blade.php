@@ -24,24 +24,31 @@
 
 <div class="max-w-3xl mx-auto space-y-6">
     <!-- Header Halaman -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div class="bg-white rounded-2xl border border-orange-100 shadow-sm px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Akun &amp; Data Diri</h1>
-            <p class="text-xs sm:text-sm text-gray-600">Lihat dan perbarui informasi profil akun Jualin PCR Anda</p>
+            <h1 class="text-xl sm:text-2xl font-extrabold bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 bg-clip-text text-transparent">
+                Akun &amp; Data Diri
+            </h1>
+            <p class="text-xs sm:text-sm text-gray-500 mt-0.5">
+                Lihat dan perbarui informasi profil akun Jualin PCR Anda
+            </p>
         </div>
-        <a href="{{ route('mahasiswa.dashboard') }}" class="text-xs font-medium text-orange-600 hover:underline self-start sm:self-auto">
+        <a
+            href="{{ route('mahasiswa.dashboard') }}"
+            class="inline-flex items-center justify-center px-4 py-2 rounded-xl border border-orange-200 bg-orange-50/70 hover:bg-orange-100/80 text-orange-600 text-xs font-bold transition-colors self-start sm:self-auto"
+        >
             Kembali ke Katalog
         </a>
     </div>
 
     @if(session('success'))
-        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm font-medium text-emerald-800">
+        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm font-medium text-emerald-800 shadow-2xs">
             {{ session('success') }}
         </div>
     @endif
 
     @if($errors->any())
-        <div class="p-4 rounded-2xl bg-red-50 border border-red-200 text-sm text-red-700 space-y-1">
+        <div class="p-4 rounded-2xl bg-red-50 border border-red-200 text-sm text-red-700 space-y-1 shadow-2xs">
             @foreach($errors->all() as $error)
                 <p>{{ $error }}</p>
             @endforeach
@@ -49,42 +56,42 @@
     @endif
 
     <!-- Ringkasan Profil (Mode Lihat Data Diri) -->
-    <div class="bg-white rounded-2xl border border-gray-200 shadow-xs p-6">
-        <div class="flex items-center gap-4 pb-5 border-b border-gray-100">
-            <div class="w-14 h-14 rounded-full bg-orange-500 text-white font-bold text-xl flex items-center justify-center shrink-0 shadow-xs">
+    <div class="bg-white rounded-2xl border border-orange-100 shadow-sm overflow-hidden">
+        <div class="px-6 py-5 bg-gradient-to-r from-orange-50/80 via-amber-50/50 to-orange-50/80 border-b border-orange-100 flex items-center gap-4">
+            <div class="w-14 h-14 rounded-full bg-gradient-to-br from-orange-400 via-orange-500 to-orange-600 text-white font-bold text-xl flex items-center justify-center shrink-0 shadow-md">
                 {{ strtoupper(mb_substr($user->name ?? 'M', 0, 1)) }}
             </div>
             <div class="min-w-0">
                 <h2 class="text-base font-bold text-gray-900 truncate">{{ $user->name }}</h2>
                 <p class="text-xs text-gray-500 truncate">{{ $user->email }}</p>
-                <span class="inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-orange-100 text-orange-700">
+                <span class="inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-orange-100 text-orange-700 border border-orange-200/70">
                     {{ strtoupper($user->role ?? 'MAHASISWA') }} • Jualin PCR
                 </span>
             </div>
         </div>
 
-        <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-5 text-sm">
-            <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-100">
-                <dt class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Nama Lengkap</dt>
+        <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-6 text-sm">
+            <div class="p-3.5 rounded-xl bg-orange-50/30 border border-orange-100">
+                <dt class="text-[11px] font-semibold uppercase tracking-wider text-orange-600/80">Nama Lengkap</dt>
                 <dd class="font-semibold text-gray-800 mt-1">{{ $user->name }}</dd>
             </div>
 
-            <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-100">
-                <dt class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Email Kampus</dt>
+            <div class="p-3.5 rounded-xl bg-orange-50/30 border border-orange-100">
+                <dt class="text-[11px] font-semibold uppercase tracking-wider text-orange-600/80">Email Kampus</dt>
                 <dd class="font-semibold text-gray-800 mt-1 break-all">{{ $user->email }}</dd>
             </div>
 
-            <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-100 sm:col-span-2">
-                <dt class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">No. WhatsApp</dt>
+            <div class="p-3.5 rounded-xl bg-orange-50/30 border border-orange-100 sm:col-span-2">
+                <dt class="text-[11px] font-semibold uppercase tracking-wider text-orange-600/80">No. WhatsApp</dt>
                 <dd class="font-semibold text-gray-800 mt-1">{{ $user->no_whatsapp ?: 'Belum diisi' }}</dd>
             </div>
 
-            <div class="p-3.5 rounded-xl bg-orange-50/50 border border-orange-100">
+            <div class="p-3.5 rounded-xl bg-orange-50/60 border border-orange-200/70">
                 <dt class="text-[11px] font-semibold uppercase tracking-wider text-orange-600">Tanggal Bergabung</dt>
                 <dd class="font-semibold text-gray-800 mt-1">{{ $formatTanggalWaktu($user->created_at) }}</dd>
             </div>
 
-            <div class="p-3.5 rounded-xl bg-orange-50/50 border border-orange-100">
+            <div class="p-3.5 rounded-xl bg-orange-50/60 border border-orange-200/70">
                 <dt class="text-[11px] font-semibold uppercase tracking-wider text-orange-600">Terakhir Update</dt>
                 <dd class="font-semibold text-gray-800 mt-1">{{ $formatTanggalWaktu($user->updated_at) }}</dd>
             </div>
@@ -92,11 +99,11 @@
     </div>
 
     <!-- Form Edit Data Diri -->
-    <form action="{{ route('mahasiswa.profile.update') }}" method="POST" class="bg-white rounded-2xl border border-gray-200 shadow-xs p-6 space-y-4">
+    <form action="{{ route('mahasiswa.profile.update') }}" method="POST" class="bg-white rounded-2xl border border-orange-100 shadow-sm p-6 space-y-4">
         @csrf
         @method('PUT')
 
-        <h3 class="text-base font-bold text-gray-900 border-b border-gray-100 pb-3">Edit Data Diri</h3>
+        <h3 class="text-base font-bold text-gray-900 border-b border-orange-100 pb-3">Edit Data Diri</h3>
 
         <div>
             <label for="name" class="block text-xs font-semibold text-gray-700 mb-1.5">Nama Lengkap</label>
@@ -106,7 +113,7 @@
                 name="name"
                 value="{{ old('name', $user->name) }}"
                 required
-                class="w-full px-4 py-2.5 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
+                class="w-full px-4 py-2.5 text-sm text-gray-800 bg-orange-50/20 border border-orange-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all"
             >
         </div>
 
@@ -130,14 +137,14 @@
                 name="no_whatsapp"
                 value="{{ old('no_whatsapp', $user->no_whatsapp) }}"
                 placeholder="Contoh: 081234567890"
-                class="w-full px-4 py-2.5 text-sm border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
+                class="w-full px-4 py-2.5 text-sm text-gray-800 bg-orange-50/20 border border-orange-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all"
             >
         </div>
 
         <div class="pt-2 flex justify-end">
             <button
                 type="submit"
-                class="px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer"
+                class="px-5 py-2.5 bg-gradient-to-r from-orange-400 via-orange-500 to-orange-600 hover:from-amber-400 hover:via-orange-500 hover:to-red-500 text-white text-sm font-semibold rounded-xl shadow-xs hover:shadow transition-all duration-300 cursor-pointer"
             >
                 Simpan Perubahan
             </button>

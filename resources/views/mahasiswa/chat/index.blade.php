@@ -3,17 +3,19 @@
 @section('title', 'Daftar Pesan - Jualin PCR')
 
 @section('content')
-<div class="max-w-3xl mx-auto h-[560px] bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
+<div class="max-w-3xl mx-auto h-[560px] bg-white rounded-2xl border border-orange-100 shadow-sm overflow-hidden flex flex-col">
     <!-- Header Daftar Pesan (Fixed) -->
-    <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gray-50 shrink-0">
-        <h1 class="text-lg font-semibold text-gray-900">Pesan</h1>
-        <a href="{{ route('mahasiswa.dashboard') }}" class="text-xs font-medium text-orange-600 hover:underline">
+    <div class="px-6 py-4 border-b border-orange-100 flex items-center justify-between bg-gradient-to-r from-orange-50/80 via-amber-50/50 to-orange-50/80 shrink-0">
+        <h1 class="text-lg font-extrabold bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 bg-clip-text text-transparent">
+            Pesan
+        </h1>
+        <a href="{{ route('mahasiswa.dashboard') }}" class="px-3.5 py-1.5 rounded-xl border border-orange-200 bg-white text-xs font-semibold text-orange-600 hover:bg-orange-50 transition-colors">
             Kembali ke Katalog
         </a>
     </div>
 
     <!-- List Percakapan (Fixed Height & Scrollable) -->
-    <div class="flex-1 overflow-y-auto divide-y divide-gray-100">
+    <div class="flex-1 overflow-y-auto divide-y divide-orange-100/70">
         @forelse($conversations as $item)
             @php
                 $partner = $item['partner'];
@@ -25,7 +27,7 @@
             @endphp
 
             <a href="{{ route('mahasiswa.chat.show', $partner->id) }}"
-               class="flex items-center justify-between gap-4 px-6 py-4 hover:bg-orange-50/50 transition-colors">
+               class="flex items-center justify-between gap-4 px-6 py-4 hover:bg-orange-50/60 transition-colors">
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-1.5">
                         @if($isAdminPartner)
@@ -58,7 +60,7 @@
                     </span>
 
                     @if($unread > 0)
-                        <span class="min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center">
+                        <span class="min-w-[20px] h-5 px-1.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-600 text-white text-[11px] font-bold flex items-center justify-center shadow-2xs">
                             {{ $unread }}
                         </span>
                     @endif
