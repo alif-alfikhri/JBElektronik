@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'no_whatsapp', 'role'])]
+#[Fillable(['name', 'email', 'password', 'no_whatsapp', 'role', 'avatar'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -28,6 +28,22 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function getAvatarUrlAttribute(): ?string
+    {
+        if (!empty($this->avatar)) {
+            return asset('storage/' . $this->avatar);
+        }
+
+        return null;
+    }
+
+    public function getInitialAttribute(): string
+    {
+        $name = trim((string) ($this->name ?? 'U'));
+
+        return mb_strtoupper(mb_substr($name, 0, 1));
     }
 
     public function products()

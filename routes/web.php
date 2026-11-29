@@ -40,6 +40,7 @@ Route::middleware(['auth'])->prefix('mahasiswa')->name('mahasiswa.')->group(func
     // Halaman Lihat & Edit Data Diri Akun
     Route::get('/akun', [ProfileController::class, 'index'])->name('profile.index');
     Route::put('/akun', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('/akun/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar.update');
 });
 
 // Route Guest (Login & Register)

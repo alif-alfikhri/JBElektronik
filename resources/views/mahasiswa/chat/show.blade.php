@@ -1,6 +1,13 @@
 @php
     $isAdminPartner = ($user->role ?? '') === 'admin' || (method_exists($user, 'isAdmin') && $user->isAdmin());
     $displayPartnerName = $isAdminPartner ? 'ADMIN JUALIN' : $user->name;
+    $adminFixedPhoto = asset('images/admin-jualin.png');
+    $partnerAvatar = $isAdminPartner
+        ? $adminFixedPhoto
+        : (!empty($user->avatar) ? asset('storage/' . $user->avatar) : null);
+    $partnerInitial = $isAdminPartner
+        ? 'A'
+        : mb_strtoupper(mb_substr(trim((string) ($user->name ?? 'M')), 0, 1));
 
     $groupedMessages = $messages->groupBy(function ($msg) {
         return optional($msg->created_at)->format('Y-m-d') ?? 'tanpa-tanggal';
@@ -13,6 +20,19 @@
         5 => 'Mei', 6 => 'Jun', 7 => 'Jul', 8 => 'Agu',
         9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
     ];
+
+    $resolveProductPhoto = function ($prod) {
+        if (!$prod) {
+            return null;
+        }
+        if ($prod->relationLoaded('photos') && $prod->photos->isNotEmpty()) {
+            return asset('storage/' . $prod->photos->first()->path);
+        }
+        if (!empty($prod->foto)) {
+            return asset('storage/' . $prod->foto);
+        }
+        return null;
+    };
 @endphp
 
 @extends('layouts.app')
@@ -22,31 +42,41 @@
 @section('content')
 <div class="max-w-3xl mx-auto h-[560px] bg-white rounded-2xl border border-orange-100 shadow-sm overflow-hidden flex flex-col">
     <!-- Header Chat (Fixed) -->
-    <div class="px-6 py-4 border-b border-orange-100 flex items-center justify-between bg-gradient-to-r from-orange-50/80 via-amber-50/50 to-orange-50/80 shrink-0">
-        <div>
-            <div class="flex items-center gap-1.5">
-                <h2 class="text-base font-bold text-gray-900 {{ $isAdminPartner ? 'tracking-wide' : '' }}">
-                    {{ $displayPartnerName }}
-                </h2>
-                @if($isAdminPartner)
-                    <span title="Akun Resmi Admin Jualin" aria-label="Akun Resmi Admin Jualin" class="inline-flex items-center justify-center shrink-0 text-orange-500">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 1.5l2.35 1.97 3.05-.37.75 2.98 2.86 1.15-.78 2.97 1.77 2.5-2.18 2.15.27 3.06-3.03.52-1.52 2.68L12 22.5l-2.35-1.97-3.05.37-.75-2.98-2.86-1.15.78-2.97-1.77-2.5 2.18-2.15-.27-3.06 3.03-.52L8.75 2l3.25-.5zm4.03 8.22a.75.75 0 00-1.06-1.06l-4.22 4.22-1.72-1.72a.75.75 0 00-1.06 1.06l2.25 2.25c.3.29.77.29 1.06 0l4.75-4.75z" />
-                        </svg>
-                    </span>
+    <div class="px-6 py-4 border-b border-orange-100 flex items-center justify-between bg-gradient-to-r from-orange-50/90 via-amber-50/60 to-orange-100/50 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-orange-400 via-orange-500 to-amber-600 text-white font-bold text-sm flex items-center justify-center shrink-0 overflow-hidden shadow-2xs ring-2 ring-orange-200/80">
+                @if($partnerAvatar)
+                    <img src="{{ $partnerAvatar }}" alt="{{ $displayPartnerName }}" class="w-full h-full object-cover">
+                @else
+                    <span class="select-none">{{ $partnerInitial }}</span>
                 @endif
             </div>
-            <p class="text-xs text-gray-500">
-                {{ $isAdminPartner ? 'Admin Resmi • Jualin PCR' : 'Mahasiswa • Jualin PCR' }}
-            </p>
+
+            <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                    <h2 class="text-base font-bold text-gray-900 truncate {{ $isAdminPartner ? 'tracking-wide' : '' }}">
+                        {{ $displayPartnerName }}
+                    </h2>
+                    @if($isAdminPartner)
+                        <span title="Akun Resmi Admin Jualin" aria-label="Akun Resmi Admin Jualin" class="inline-flex items-center justify-center shrink-0 text-orange-500">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 1.5l2.35 1.97 3.05-.37.75 2.98 2.86 1.15-.78 2.97 1.77 2.5-2.18 2.15.27 3.06-3.03.52-1.52 2.68L12 22.5l-2.35-1.97-3.05.37-.75-2.98-2.86-1.15.78-2.97-1.77-2.5 2.18-2.15-.27-3.06 3.03-.52L8.75 2l3.25-.5zm4.03 8.22a.75.75 0 00-1.06-1.06l-4.22 4.22-1.72-1.72a.75.75 0 00-1.06 1.06l2.25 2.25c.3.29.77.29 1.06 0l4.75-4.75z" />
+                            </svg>
+                        </span>
+                    @endif
+                </div>
+                <p class="text-xs text-gray-500">
+                    {{ $isAdminPartner ? 'Admin Resmi • Jualin PCR' : 'Mahasiswa • Jualin PCR' }}
+                </p>
+            </div>
         </div>
-        <a href="{{ route('mahasiswa.chat.index') }}" class="px-3.5 py-1.5 rounded-xl border border-orange-200 bg-white text-xs font-semibold text-orange-600 hover:bg-orange-50 transition-colors">
+        <a href="{{ route('mahasiswa.chat.index') }}" class="px-3.5 py-1.5 rounded-xl border border-orange-200 bg-white/90 text-xs font-semibold text-orange-600 hover:bg-orange-50 transition-colors shrink-0">
             Kembali
         </a>
     </div>
 
     <!-- Riwayat Pesan (Scrollable & Mengisi Sisa Tinggi) -->
-    <div id="chat-messages-container" class="flex-1 p-6 space-y-5 overflow-y-auto bg-orange-50/20">
+    <div id="chat-messages-container" class="flex-1 p-6 space-y-5 overflow-y-auto bg-gradient-to-b from-orange-50/30 via-amber-50/15 to-orange-50/25">
         @forelse($groupedMessages as $dateKey => $dayMessages)
             @php
                 if ($dateKey === $todayKey) {
@@ -74,14 +104,15 @@
                     @php
                         $isMe = $msg->sender_id === auth()->id();
                         $statusLabel = $isMe ? (!empty($msg->read_at) ? 'Dibaca' : 'Terkirim') : null;
+                        $msgProductPhoto = $resolveProductPhoto($msg->product);
                     @endphp
                     <div class="flex {{ $isMe ? 'justify-end' : 'justify-start' }}">
                         <div class="max-w-md space-y-1.5">
                             {{-- Jika pesan ini terhubung ke produk tertentu, tampilkan kartu produk --}}
                             @if($msg->product)
-                                <div class="p-3 rounded-xl border border-orange-200 bg-orange-50/80 flex items-center gap-3">
-                                    @if(!empty($msg->product->foto))
-                                        <img src="{{ asset('storage/' . $msg->product->foto) }}"
+                                <div class="p-3 rounded-xl border border-orange-200 bg-orange-50/85 flex items-center gap-3">
+                                    @if($msgProductPhoto)
+                                        <img src="{{ $msgProductPhoto }}"
                                              alt="{{ $msg->product->nama_barang }}"
                                              class="w-12 h-12 rounded-lg object-cover bg-white border border-orange-200 shrink-0">
                                     @endif
@@ -125,10 +156,13 @@
 
     <!-- Preview Produk Otomatis Saat Masuk dari Detail Produk (Fixed di Atas Form) -->
     @if($product)
-        <div class="px-6 py-3 bg-orange-50/90 border-t border-orange-200 flex items-center justify-between gap-3 shrink-0">
+        @php
+            $attachedProductPhoto = $resolveProductPhoto($product);
+        @endphp
+        <div class="px-6 py-3 bg-gradient-to-r from-orange-50 via-amber-50/80 to-orange-50 border-t border-orange-200 flex items-center justify-between gap-3 shrink-0">
             <div class="flex items-center gap-3 min-w-0">
-                @if(!empty($product->foto))
-                    <img src="{{ asset('storage/' . $product->foto) }}"
+                @if($attachedProductPhoto)
+                    <img src="{{ $attachedProductPhoto }}"
                          alt="{{ $product->nama_barang }}"
                          class="w-11 h-11 rounded-lg object-cover border border-orange-200 bg-white shrink-0">
                 @endif
