@@ -116,7 +116,7 @@
                     <button type="button" data-chart-range="day" class="chart-range-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-blue-950 transition-all cursor-pointer">
                         Sehari
                     </button>
-                    <button type="button" data-chart-range="week" class="chart-range-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white shadow-2xs transition-all cursor-pointer">
+                    <button type="button" data-chart-range="week" class="chart-range-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white hover:text-white shadow-2xs transition-all cursor-pointer">
                         Seminggu
                     </button>
                     <button type="button" data-chart-range="month" class="chart-range-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-blue-950 transition-all cursor-pointer">
@@ -191,13 +191,16 @@
                     <thead class="bg-slate-50 text-slate-600 uppercase text-xs">
                         <tr>
                             <th class="px-6 py-3 text-left font-semibold">Barang</th>
-                            <th class="px-6 py-3 text-left font-semibold">Penjual</th>
+                            <th class="px-6 py-3 text-left font-semibold">ID User</th>
                             <th class="px-6 py-3 text-left font-semibold">Kategori &amp; Harga</th>
                             <th class="px-6 py-3 text-right font-semibold">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200 bg-white">
                         @forelse($pendingProducts as $product)
+                            @php
+                                $sellerCode = $product->user->code ?? ($product->user_id ? 'US-' . $product->user_id : '-');
+                            @endphp
                             <tr class="hover:bg-blue-50/30 transition-colors">
                                 <td class="px-6 py-4">
                                     <div class="flex items-center gap-3">
@@ -215,8 +218,9 @@
                                     </div>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="font-medium text-slate-900">{{ $product->user->name ?? '-' }}</div>
-                                    <div class="text-xs text-slate-500">{{ $product->user->email ?? '-' }}</div>
+                                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-950 border border-blue-200">
+                                        {{ $sellerCode }}
+                                    </span>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <div class="text-xs font-medium text-slate-600">{{ $product->category->nama_kategori ?? $product->category->name ?? '-' }}</div>
@@ -229,6 +233,7 @@
                                         data-nama="{{ $product->nama_barang }}"
                                         data-harga="Rp {{ number_format($product->harga, 0, ',', '.') }}"
                                         data-kategori="{{ $product->category->nama_kategori ?? $product->category->name ?? '-' }}"
+                                        data-id-user="{{ $sellerCode }}"
                                         data-penjual="{{ $product->user->name ?? '-' }}"
                                         data-email="{{ $product->user->email ?? '-' }}"
                                         data-wa="{{ $product->user->no_whatsapp ?? '-' }}"
@@ -267,7 +272,7 @@
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-gradient-to-r from-slate-50 via-blue-50/60 to-slate-50">
                 <div>
                     <h2 class="text-lg font-bold text-slate-900">Daftar Pengguna</h2>
-                    <p class="text-xs text-slate-600">Daftar akun mahasiswa terdaftar beserta tanggal bergabung.</p>
+                    <p class="text-xs text-slate-600">Daftar akun mahasiswa terdaftar beserta tanggal bergabung dan status suspend.</p>
                 </div>
                 <span id="usersFilteredCountBadge" class="px-3 py-1 text-xs font-bold rounded-full bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white shadow-2xs">
                     {{ $users->count() }} pengguna
@@ -282,7 +287,7 @@
                     <input
                         type="search"
                         id="userSearchInput"
-                        placeholder="Cari nama, email, atau nomor WhatsApp..."
+                        placeholder="Cari ID user (US-1), nama, email, atau nomor WhatsApp..."
                         class="w-full pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-800 placeholder-slate-400 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 focus:bg-white transition-all"
                     >
                 </div>
@@ -295,6 +300,7 @@
                         id="userSortField"
                         class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 focus:bg-white cursor-pointer"
                     >
+                        <option value="code">ID User</option>
                         <option value="name">Nama Pengguna</option>
                         <option value="joined" selected>Tanggal Bergabung</option>
                     </select>
@@ -318,6 +324,7 @@
                 <table class="min-w-full divide-y divide-slate-200 text-sm">
                     <thead class="bg-slate-50 text-slate-600 uppercase text-xs">
                         <tr>
+                            <th class="px-5 py-3 text-left font-semibold">ID User</th>
                             <th class="px-5 py-3 text-left font-semibold">Nama</th>
                             <th class="px-5 py-3 text-left font-semibold">Email</th>
                             <th class="px-5 py-3 text-left font-semibold">No. WhatsApp</th>
@@ -329,6 +336,14 @@
                     <tbody id="usersTableBody" class="divide-y divide-slate-200 bg-white">
                         @forelse($users as $user)
                             @php
+                                $userCode = $user->code ?? ('US-' . $user->id);
+                                $isUserSuspended = method_exists($user, 'isSuspended')
+                                    ? $user->isSuspended()
+                                    : ($user->suspended_until && now()->lt(\Carbon\Carbon::parse($user->suspended_until)));
+                                $suspendedUntilLabel = ($isUserSuspended && $user->suspended_until)
+                                    ? \Carbon\Carbon::parse($user->suspended_until)->timezone($tz)->format('d M Y H:i')
+                                    : '';
+
                                 $joinedDt = $user->created_at
                                     ? \Carbon\Carbon::parse($user->created_at)->timezone($tz)
                                     : null;
@@ -339,12 +354,28 @@
                             @endphp
                             <tr
                                 class="user-data-row hover:bg-blue-50/30 transition-colors"
+                                data-code="{{ mb_strtolower($userCode) }}"
+                                data-id-num="{{ (int) $user->id }}"
                                 data-name="{{ mb_strtolower($user->name ?? '') }}"
                                 data-email="{{ mb_strtolower($user->email ?? '') }}"
                                 data-wa="{{ mb_strtolower($user->no_whatsapp ?? '') }}"
                                 data-joined="{{ $joinedTimestamp }}"
                             >
-                                <td class="px-5 py-3.5 font-semibold text-slate-900 whitespace-nowrap">{{ $user->name }}</td>
+                                <td class="px-5 py-3.5 whitespace-nowrap">
+                                    <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-950 border border-blue-200">
+                                        {{ $userCode }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3.5 font-semibold text-slate-900 whitespace-nowrap">
+                                    <div class="flex items-center gap-2">
+                                        <span>{{ $user->name }}</span>
+                                        @if($isUserSuspended)
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-200">
+                                                Disuspend
+                                            </span>
+                                        @endif
+                                    </div>
+                                </td>
                                 <td class="px-5 py-3.5 text-slate-600">{{ $user->email }}</td>
                                 <td class="px-5 py-3.5 text-slate-600 whitespace-nowrap">{{ $user->no_whatsapp ?? '-' }}</td>
                                 <td class="px-5 py-3.5 text-slate-600 whitespace-nowrap text-xs">
@@ -362,10 +393,13 @@
                                             onclick="openWarningModal(this)"
                                             data-user-name="{{ $user->name }}"
                                             data-user-email="{{ $user->email }}"
+                                            data-suspended="{{ $isUserSuspended ? '1' : '0' }}"
+                                            data-suspended-until-label="{{ $suspendedUntilLabel }}"
                                             data-warn-url="{{ route('admin.users.warn', $user->id) }}"
-                                            title="Beri Peringatan Pelanggaran"
+                                            data-unsuspend-url="{{ route('admin.users.unsuspend', $user->id) }}"
+                                            title="{{ $isUserSuspended ? 'Peringatan / Kelola Suspend' : 'Beri Peringatan / Suspend' }}"
                                             aria-label="Beri Peringatan Pelanggaran"
-                                            class="p-2 rounded-lg text-blue-950 hover:bg-blue-50 border border-slate-300 transition-colors cursor-pointer"
+                                            class="p-2 rounded-lg {{ $isUserSuspended ? 'text-red-700 bg-red-50 hover:bg-red-100 border-red-300' : 'text-blue-950 hover:bg-blue-50 border-slate-300' }} border transition-colors cursor-pointer"
                                         >
                                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
                                                 <path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" />
@@ -391,14 +425,14 @@
                             </tr>
                         @empty
                             <tr id="usersInitialEmptyRow">
-                                <td colspan="6" class="px-6 py-8 text-center text-sm text-slate-500">
+                                <td colspan="7" class="px-6 py-8 text-center text-sm text-slate-500">
                                     Belum ada pengguna terdaftar.
                                 </td>
                             </tr>
                         @endforelse
 
                         <tr id="usersSearchEmptyRow" class="hidden">
-                            <td colspan="6" class="px-6 py-8 text-center text-sm text-slate-500">
+                            <td colspan="7" class="px-6 py-8 text-center text-sm text-slate-500">
                                 Tidak ada pengguna yang cocok dengan kata kunci pencarian.
                             </td>
                         </tr>
@@ -457,7 +491,7 @@
                     <button
                         type="button"
                         data-product-status-filter="all"
-                        class="product-status-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white shadow-2xs transition-all cursor-pointer"
+                        class="product-status-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white hover:text-white shadow-2xs transition-all cursor-pointer"
                     >
                         Semua Status
                     </button>
@@ -493,7 +527,7 @@
                     <input
                         type="search"
                         id="productUserSearchInput"
-                        placeholder="Cari nama pengguna..."
+                        placeholder="Cari ID product (PR-1), nama produk, atau nama pengguna..."
                         class="w-full pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-800 placeholder-slate-400 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 focus:bg-white transition-all"
                     >
                 </div>
@@ -506,6 +540,7 @@
                         id="productSortField"
                         class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 focus:bg-white cursor-pointer"
                     >
+                        <option value="code">ID Product</option>
                         <option value="product_name">Nama Produk</option>
                         <option value="user_name">Nama Pengguna</option>
                         <option value="price">Harga Produk</option>
@@ -531,6 +566,7 @@
                 <table class="min-w-full divide-y divide-slate-200 text-sm">
                     <thead class="bg-slate-50 text-slate-600 uppercase text-xs">
                         <tr>
+                            <th class="px-5 py-3 text-left font-semibold">ID Product</th>
                             <th class="px-5 py-3 text-left font-semibold">Nama Produk</th>
                             <th class="px-5 py-3 text-left font-semibold">Nama Pengguna</th>
                             <th class="px-5 py-3 text-left font-semibold">Harga</th>
@@ -541,6 +577,7 @@
                     <tbody id="productsTableBody" class="divide-y divide-slate-200 bg-white">
                         @forelse($allProducts as $product)
                             @php
+                                $productCode = $product->code ?? ('PR-' . $product->id);
                                 $uploadDt = $product->created_at
                                     ? \Carbon\Carbon::parse($product->created_at)->timezone($tz)
                                     : null;
@@ -555,12 +592,19 @@
                             @endphp
                             <tr
                                 class="product-data-row hover:bg-blue-50/30 transition-colors"
+                                data-code="{{ mb_strtolower($productCode) }}"
+                                data-id-num="{{ (int) $product->id }}"
                                 data-product-name="{{ mb_strtolower($product->nama_barang ?? '') }}"
                                 data-user-name="{{ mb_strtolower($product->user->name ?? '') }}"
                                 data-price="{{ (int) ($product->harga ?? 0) }}"
                                 data-status="{{ $normalizedStatus }}"
                                 data-uploaded-at="{{ $uploadTimestamp }}"
                             >
+                                <td class="px-5 py-3.5 whitespace-nowrap">
+                                    <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-950 border border-blue-200">
+                                        {{ $productCode }}
+                                    </span>
+                                </td>
                                 <td class="px-5 py-3.5 font-semibold text-slate-900">
                                     <div>{{ $product->nama_barang }}</div>
                                     @if($product->status === 'rejected' && $product->rejection_reason)
@@ -588,15 +632,15 @@
                             </tr>
                         @empty
                             <tr id="productsInitialEmptyRow">
-                                <td colspan="5" class="px-6 py-8 text-center text-sm text-slate-500">
+                                <td colspan="6" class="px-6 py-8 text-center text-sm text-slate-500">
                                     Belum ada data barang.
                                 </td>
                             </tr>
                         @endforelse
 
                         <tr id="productsSearchEmptyRow" class="hidden">
-                            <td colspan="5" class="px-6 py-8 text-center text-sm text-slate-500">
-                                Tidak ada barang yang cocok dengan filter atau nama pengguna tersebut.
+                            <td colspan="6" class="px-6 py-8 text-center text-sm text-slate-500">
+                                Tidak ada barang yang cocok dengan filter atau kata kunci tersebut.
                             </td>
                         </tr>
                     </tbody>
@@ -653,7 +697,7 @@
                     <button
                         type="button"
                         data-report-target-filter="all"
-                        class="report-target-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white shadow-2xs transition-all cursor-pointer"
+                        class="report-target-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white hover:text-white shadow-2xs transition-all cursor-pointer"
                     >
                         Semua Jenis
                     </button>
@@ -677,7 +721,7 @@
                     <button
                         type="button"
                         data-report-status-filter="all"
-                        class="report-status-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white shadow-2xs transition-all cursor-pointer"
+                        class="report-status-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white hover:text-white shadow-2xs transition-all cursor-pointer"
                     >
                         Semua Status
                     </button>
@@ -718,6 +762,16 @@
                                 $repTimeFormatted = $repDt
                                     ? ($repDt->day . ' ' . ($bulanIndoShort[$repDt->month] ?? $repDt->format('M')) . ' ' . $repDt->year . ' • ' . $repDt->format('H:i'))
                                     : '-';
+
+                                $reportedUser = $report->reportedUser;
+                                $isReportedSuspended = $reportedUser
+                                    ? (method_exists($reportedUser, 'isSuspended')
+                                        ? $reportedUser->isSuspended()
+                                        : ($reportedUser->suspended_until && now()->lt(\Carbon\Carbon::parse($reportedUser->suspended_until))))
+                                    : false;
+                                $reportedSuspendedLabel = ($isReportedSuspended && $reportedUser && $reportedUser->suspended_until)
+                                    ? \Carbon\Carbon::parse($reportedUser->suspended_until)->timezone($tz)->format('d M Y H:i')
+                                    : '';
                             @endphp
                             <tr
                                 class="report-data-row hover:bg-blue-50/30 transition-colors"
@@ -732,18 +786,18 @@
                                         <div class="font-bold text-slate-900">
                                             {{ $report->product->nama_barang ?? 'Barang telah dihapus' }}
                                         </div>
-                                        @if($report->reportedUser)
-                                            <div class="text-xs text-slate-500 mt-0.5">Penjual: {{ $report->reportedUser->name }}</div>
+                                        @if($reportedUser)
+                                            <div class="text-xs text-slate-500 mt-0.5">Penjual: {{ $reportedUser->name }}</div>
                                         @endif
                                     @else
                                         <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-indigo-100 text-indigo-900 mb-1">
                                             Pengguna
                                         </span>
                                         <div class="font-bold text-slate-900">
-                                            {{ $report->reportedUser->name ?? 'Pengguna tidak ditemukan' }}
+                                            {{ $reportedUser->name ?? 'Pengguna tidak ditemukan' }}
                                         </div>
-                                        @if($report->reportedUser)
-                                            <div class="text-xs text-slate-500 mt-0.5">{{ $report->reportedUser->email }}</div>
+                                        @if($reportedUser)
+                                            <div class="text-xs text-slate-500 mt-0.5">{{ $reportedUser->email }}</div>
                                         @endif
                                     @endif
                                 </td>
@@ -776,16 +830,19 @@
 
                                 <td class="px-5 py-3.5 align-top text-right whitespace-nowrap">
                                     <div class="inline-flex items-center gap-1.5">
-                                        @if($report->reportedUser)
+                                        @if($reportedUser)
                                             <button
                                                 type="button"
                                                 onclick="openWarningModal(this)"
-                                                data-user-name="{{ $report->reportedUser->name }}"
-                                                data-user-email="{{ $report->reportedUser->email }}"
-                                                data-warn-url="{{ route('admin.users.warn', $report->reportedUser->id) }}"
-                                                title="Beri Peringatan Pelanggaran"
+                                                data-user-name="{{ $reportedUser->name }}"
+                                                data-user-email="{{ $reportedUser->email }}"
+                                                data-suspended="{{ $isReportedSuspended ? '1' : '0' }}"
+                                                data-suspended-until-label="{{ $reportedSuspendedLabel }}"
+                                                data-warn-url="{{ route('admin.users.warn', $reportedUser->id) }}"
+                                                data-unsuspend-url="{{ route('admin.users.unsuspend', $reportedUser->id) }}"
+                                                title="{{ $isReportedSuspended ? 'Peringatan / Kelola Suspend' : 'Beri Peringatan / Suspend' }}"
                                                 aria-label="Beri Peringatan Pelanggaran"
-                                                class="p-2 rounded-lg text-blue-950 hover:bg-blue-50 border border-slate-300 transition-colors cursor-pointer"
+                                                class="p-2 rounded-lg {{ $isReportedSuspended ? 'text-red-700 bg-red-50 hover:bg-red-100 border-red-300' : 'text-blue-950 hover:bg-blue-50 border-slate-300' }} border transition-colors cursor-pointer"
                                             >
                                                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
                                                     <path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" />
@@ -799,7 +856,7 @@
                                                 @method('PATCH')
                                                 <button
                                                     type="submit"
-                                                    class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 hover:from-blue-950 hover:to-blue-800 text-white text-xs font-semibold shadow-2xs transition-all cursor-pointer"
+                                                    class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 hover:from-blue-950 hover:to-blue-800 text-white hover:text-white text-xs font-semibold shadow-2xs transition-all cursor-pointer"
                                                 >
                                                     Tandai Selesai
                                                 </button>
@@ -830,193 +887,284 @@
 
     </div>
 </div>
+@endsection
 
-{{-- POP-UP MODAL DETAIL & MODERASI BARANG --}}
-<div id="moderasiModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border-2 border-blue-950">
-        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
-            <div>
-                <span class="text-[11px] font-bold uppercase tracking-wider text-blue-900">Moderasi Produk</span>
-                <h3 id="modalNamaBarang" class="text-lg font-bold text-slate-900">Detail Barang</h3>
+@push('modals')
+    {{-- POP-UP MODAL DETAIL & MODERASI BARANG --}}
+    <div id="moderasiModal" style="display: none;" class="hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border-2 border-blue-950">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-blue-900">Moderasi Produk</span>
+                    <h3 id="modalNamaBarang" class="text-lg font-bold text-slate-900">Detail Barang</h3>
+                </div>
+                <button type="button" onclick="closeModerasiModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
             </div>
-            <button type="button" onclick="closeModerasiModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                </svg>
-            </button>
+
+            <div class="p-6 space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center h-56">
+                        <img id="modalFoto" src="" alt="Foto Produk" class="w-full h-full object-cover hidden">
+                        <span id="modalNoFoto" class="text-xs text-slate-400">Tidak ada foto produk</span>
+                    </div>
+
+                    <div class="space-y-3 text-sm">
+                        <div>
+                            <span id="modalKategori" class="inline-block px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-50 text-blue-950 border border-blue-100">
+                                Kategori
+                            </span>
+                            <p id="modalHarga" class="mt-2 text-2xl font-extrabold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 bg-clip-text text-transparent">
+                                Rp 0
+                            </p>
+                        </div>
+
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
+                            <p class="font-semibold text-slate-800">ID User: <span id="modalIdUser" class="font-bold text-blue-950">-</span></p>
+                            <p class="font-semibold text-slate-800">Penjual: <span id="modalPenjual" class="font-normal text-slate-600">-</span></p>
+                            <p class="font-semibold text-slate-800">Email: <span id="modalEmail" class="font-normal text-slate-600">-</span></p>
+                            <p class="font-semibold text-slate-800">WhatsApp: <span id="modalWa" class="font-normal text-slate-600">-</span></p>
+                        </div>
+
+                        <div class="text-xs text-slate-600 space-y-1">
+                            <p><span class="font-semibold text-slate-800">Serah Terima:</span> <span id="modalMetode">-</span></p>
+                            <p><span class="font-semibold text-slate-800">Titik Lokasi:</span> <span id="modalLokasi">-</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Deskripsi Barang</h4>
+                    <div id="modalDeskripsi" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700 whitespace-pre-line">
+                        -
+                    </div>
+                </div>
+
+                <div id="modalVideoWrapper" class="hidden">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Video Review</h4>
+                    <video id="modalVideo" controls class="w-full max-h-64 rounded-xl border border-slate-200 bg-black"></video>
+                </div>
+
+                <div class="pt-4 border-t border-slate-200 space-y-4">
+                    <form id="modalApproveForm" action="" method="POST">
+                        @csrf
+                        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-colors cursor-pointer">
+                            Konfirmasi &amp; Tampilkan ke Katalog
+                        </button>
+                    </form>
+
+                    <form id="modalRejectForm" action="" method="POST" class="p-4 rounded-xl bg-red-50/80 border border-red-200 space-y-2.5">
+                        @csrf
+                        <label for="modalRejectionReason" class="block text-xs font-bold text-red-800">
+                            Alasan Penolakan <span class="font-normal text-red-600">(Wajib diisi jika menolak barang)</span>
+                        </label>
+                        <textarea
+                            id="modalRejectionReason"
+                            name="rejection_reason"
+                            rows="2"
+                            required
+                            placeholder="Contoh: Barang termasuk kategori terlarang di lingkungan kampus (vape/rokok elektrik)..."
+                            class="w-full px-3 py-2 rounded-lg border border-red-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500"
+                        ></textarea>
+                        <button type="submit" class="w-full py-2 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold transition-colors cursor-pointer">
+                            Tolak Barang
+                        </button>
+                    </form>
+                </div>
+            </div>
         </div>
+    </div>
 
-        <div class="p-6 space-y-5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center h-56">
-                    <img id="modalFoto" src="" alt="Foto Produk" class="w-full h-full object-cover hidden">
-                    <span id="modalNoFoto" class="text-xs text-slate-400">Tidak ada foto produk</span>
-                </div>
-
-                <div class="space-y-3 text-sm">
+    {{-- POP-UP MODAL PERINGATAN PELANGGARAN & SUSPEND PENGGUNA --}}
+    <div id="warningModal" style="display: none;" class="hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border-2 border-blue-950 overflow-hidden">
+            <div class="px-6 py-4 bg-gradient-to-r from-slate-50 via-blue-50/60 to-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <svg class="w-5 h-5 text-blue-950 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                        <path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" />
+                    </svg>
                     <div>
-                        <span id="modalKategori" class="inline-block px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-50 text-blue-950 border border-blue-100">
-                            Kategori
-                        </span>
-                        <p id="modalHarga" class="mt-2 text-2xl font-extrabold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 bg-clip-text text-transparent">
-                            Rp 0
-                        </p>
-                    </div>
-
-                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
-                        <p class="font-semibold text-slate-800">Penjual: <span id="modalPenjual" class="font-normal text-slate-600">-</span></p>
-                        <p class="font-semibold text-slate-800">Email: <span id="modalEmail" class="font-normal text-slate-600">-</span></p>
-                        <p class="font-semibold text-slate-800">WhatsApp: <span id="modalWa" class="font-normal text-slate-600">-</span></p>
-                    </div>
-
-                    <div class="text-xs text-slate-600 space-y-1">
-                        <p><span class="font-semibold text-slate-800">Serah Terima:</span> <span id="modalMetode">-</span></p>
-                        <p><span class="font-semibold text-slate-800">Titik Lokasi:</span> <span id="modalLokasi">-</span></p>
+                        <h3 class="text-base font-bold text-slate-900">Peringatan Pelanggaran &amp; Suspend</h3>
+                        <p id="warningTargetUser" class="text-xs text-slate-600">-</p>
                     </div>
                 </div>
+                <button type="button" onclick="closeWarningModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
             </div>
 
-            <div>
-                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Deskripsi Barang</h4>
-                <div id="modalDeskripsi" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700 whitespace-pre-line">
-                    -
-                </div>
-            </div>
-
-            <div id="modalVideoWrapper" class="hidden">
-                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Video Review</h4>
-                <video id="modalVideo" controls class="w-full max-h-64 rounded-xl border border-slate-200 bg-black"></video>
-            </div>
-
-            <div class="pt-4 border-t border-slate-200 space-y-4">
-                <form id="modalApproveForm" action="" method="POST">
-                    @csrf
-                    <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-colors cursor-pointer">
-                        Konfirmasi &amp; Tampilkan ke Katalog
+            <div class="p-6 space-y-4">
+                <div id="activeSuspendBanner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2.5">
+                    <div class="text-xs text-amber-950">
+                        <p class="font-bold">Akun sedang disuspend</p>
+                        <p id="activeSuspendUntilText" class="text-[11px] text-amber-800 mt-0.5">-</p>
+                    </div>
+                    <button
+                        type="button"
+                        id="btnUnsuspendUser"
+                        class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold shrink-0 cursor-pointer transition-colors"
+                    >
+                        Batalkan Suspend
                     </button>
-                </form>
+                </div>
 
-                <form id="modalRejectForm" action="" method="POST" class="p-4 rounded-xl bg-red-50/80 border border-red-200 space-y-2.5">
+                <form id="warningForm" action="" method="POST" class="space-y-4">
                     @csrf
-                    <label for="modalRejectionReason" class="block text-xs font-bold text-red-800">
-                        Alasan Penolakan <span class="font-normal text-red-600">(Wajib diisi jika menolak barang)</span>
+                    <div>
+                        <label for="warningReasonSelect" class="block text-xs font-bold text-slate-700 mb-1.5">
+                            Alasan Pelanggaran <span class="text-red-600">*</span>
+                        </label>
+                        <select
+                            id="warningReasonSelect"
+                            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900 cursor-pointer"
+                        >
+                            <option value="" disabled selected>-- Pilih alasan pelanggaran --</option>
+                            <option value="Barang terlarang atau tidak sesuai ketentuan kampus">Barang terlarang atau tidak sesuai ketentuan kampus</option>
+                            <option value="Indikasi penipuan atau informasi barang palsu">Indikasi penipuan atau informasi barang palsu</option>
+                            <option value="Harga tidak wajar atau spam katalog">Harga tidak wajar atau spam katalog</option>
+                            <option value="Perilaku atau komunikasi tidak sopan">Perilaku atau komunikasi tidak sopan</option>
+                            <option value="Lainnya">Lainnya</option>
+                        </select>
+
+                        <input type="hidden" id="warningReasonFinal" name="reason" value="">
+
+                        <div id="warningCustomReasonWrapper" class="hidden mt-2.5">
+                            <label for="warningReasonCustomInput" class="block text-[11px] font-semibold text-slate-600 mb-1">
+                                Tuliskan Alasan Lainnya <span class="text-red-600">*</span>
+                            </label>
+                            <textarea
+                                id="warningReasonCustomInput"
+                                rows="2"
+                                placeholder="Tuliskan alasan pelanggaran secara manual..."
+                                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900"
+                            ></textarea>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="warningSuspendDuration" class="block text-xs font-bold text-slate-700 mb-1.5">
+                            Durasi Suspend
+                        </label>
+                        <select
+                            id="warningSuspendDuration"
+                            name="suspend_duration"
+                            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900 cursor-pointer"
+                        >
+                            <option value="none" selected>Tidak Disuspend (Peringatan saja)</option>
+                            <option value="1_day">Sehari (24 Jam)</option>
+                            <option value="1_week">Seminggu (7 Hari)</option>
+                            <option value="1_month">Sebulan (30 Hari)</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeWarningModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 hover:from-blue-950 hover:to-blue-800 text-white hover:text-white text-xs font-bold shadow-xs transition-all cursor-pointer">
+                            Simpan &amp; Kirim
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {{-- POP-UP MODAL KIRIM PESAN ADMIN --}}
+    <div id="adminMessageModal" style="display: none;" class="hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border-2 border-blue-950 overflow-hidden">
+            <div class="px-6 py-4 bg-gradient-to-r from-slate-50 via-blue-50/60 to-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Kirim Pesan Resmi Admin</h3>
+                    <p id="messageTargetUser" class="text-xs text-slate-600">-</p>
+                </div>
+                <button type="button" onclick="closeAdminMessageModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="adminMessageForm" action="" method="POST" class="p-6 space-y-4">
+                @csrf
+                <div>
+                    <label for="adminMessageBody" class="block text-xs font-bold text-slate-700 mb-1.5">
+                        Isi Pesan <span class="text-red-600">*</span>
                     </label>
                     <textarea
-                        id="modalRejectionReason"
-                        name="rejection_reason"
-                        rows="2"
+                        id="adminMessageBody"
+                        name="body"
+                        rows="3"
                         required
-                        placeholder="Contoh: Barang termasuk kategori terlarang di lingkungan kampus (vape/rokok elektrik)..."
-                        class="w-full px-3 py-2 rounded-lg border border-red-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500"
+                        placeholder="Tulis pesan untuk pengguna..."
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900"
                     ></textarea>
-                    <button type="submit" class="w-full py-2 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold transition-colors cursor-pointer">
-                        Tolak Barang
-                    </button>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-
-{{-- POP-UP MODAL PERINGATAN PELANGGARAN PENGGUNA --}}
-<div id="warningModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border-2 border-blue-950 overflow-hidden">
-        <div class="px-6 py-4 bg-gradient-to-r from-slate-50 via-blue-50/60 to-slate-50 border-b border-slate-200 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <svg class="w-5 h-5 text-blue-950 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
-                    <path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" />
-                </svg>
-                <div>
-                    <h3 class="text-base font-bold text-slate-900">Peringatan Pelanggaran</h3>
-                    <p id="warningTargetUser" class="text-xs text-slate-600">-</p>
+                    <p class="mt-1.5 text-[11px] text-slate-600">
+                        Pesan ini akan tampil di halaman chat mahasiswa dan tidak dapat dibalas.
+                    </p>
                 </div>
-            </div>
-            <button type="button" onclick="closeWarningModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeAdminMessageModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 hover:from-blue-950 hover:to-blue-800 text-white hover:text-white text-xs font-bold shadow-xs transition-all cursor-pointer">
+                        Kirim Pesan
+                    </button>
+                </div>
+            </form>
         </div>
-
-        <form id="warningForm" action="" method="POST" class="p-6 space-y-4">
-            @csrf
-            <div>
-                <label for="warningReasonInput" class="block text-xs font-bold text-slate-700 mb-1.5">
-                    Alasan Pelanggaran <span class="text-red-600">*</span>
-                </label>
-                <textarea
-                    id="warningReasonInput"
-                    name="reason"
-                    rows="3"
-                    required
-                    placeholder="Tuliskan alasan pelanggaran pengguna..."
-                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900"
-                ></textarea>
-            </div>
-
-            <div class="flex items-center justify-end gap-2 pt-2">
-                <button type="button" onclick="closeWarningModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
-                    Batal
-                </button>
-                <button type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 hover:from-blue-950 hover:to-blue-800 text-white text-xs font-bold shadow-xs transition-all cursor-pointer">
-                    Kirim Peringatan
-                </button>
-            </div>
-        </form>
     </div>
-</div>
-
-{{-- POP-UP MODAL KIRIM PESAN ADMIN --}}
-<div id="adminMessageModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border-2 border-blue-950 overflow-hidden">
-        <div class="px-6 py-4 bg-gradient-to-r from-slate-50 via-blue-50/60 to-slate-50 border-b border-slate-200 flex items-center justify-between">
-            <div>
-                <h3 class="text-base font-bold text-slate-900">Kirim Pesan Resmi Admin</h3>
-                <p id="messageTargetUser" class="text-xs text-slate-600">-</p>
-            </div>
-            <button type="button" onclick="closeAdminMessageModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
-        </div>
-
-        <form id="adminMessageForm" action="" method="POST" class="p-6 space-y-4">
-            @csrf
-            <div>
-                <label for="adminMessageBody" class="block text-xs font-bold text-slate-700 mb-1.5">
-                    Isi Pesan <span class="text-red-600">*</span>
-                </label>
-                <textarea
-                    id="adminMessageBody"
-                    name="body"
-                    rows="3"
-                    required
-                    placeholder="Tulis pesan untuk pengguna..."
-                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900"
-                ></textarea>
-                <p class="mt-1.5 text-[11px] text-slate-600">
-                    Pesan ini akan tampil di halaman chat mahasiswa dan tidak dapat dibalas.
-                </p>
-            </div>
-
-            <div class="flex items-center justify-end gap-2 pt-2">
-                <button type="button" onclick="closeAdminMessageModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
-                    Batal
-                </button>
-                <button type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 hover:from-blue-950 hover:to-blue-800 text-white text-xs font-bold shadow-xs transition-all cursor-pointer">
-                    Kirim Pesan
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
-@endsection
+@endpush
 
 @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
     <script>
+        function attachModalToBody(modalEl) {
+            if (!modalEl) return;
+            if (modalEl.parentElement !== document.body) {
+                document.body.appendChild(modalEl);
+            }
+            modalEl.style.position = 'fixed';
+            modalEl.style.top = '0';
+            modalEl.style.left = '0';
+            modalEl.style.right = '0';
+            modalEl.style.bottom = '0';
+            modalEl.style.width = '100vw';
+            modalEl.style.height = '100vh';
+            modalEl.style.zIndex = '2147483647';
+            modalEl.style.backgroundColor = 'rgba(2, 6, 23, 0.72)';
+        }
+
+        function showOverlayModal(modalEl) {
+            if (!modalEl) return;
+            attachModalToBody(modalEl);
+            modalEl.classList.remove('hidden');
+            modalEl.classList.add('flex');
+            modalEl.style.display = 'flex';
+        }
+
+        function hideOverlayModal(modalEl) {
+            if (!modalEl) return;
+            modalEl.classList.add('hidden');
+            modalEl.classList.remove('flex');
+            modalEl.style.display = 'none';
+        }
+
         document.addEventListener('DOMContentLoaded', function () {
+            ['moderasiModal', 'warningModal', 'adminMessageModal'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) {
+                    attachModalToBody(el);
+                    hideOverlayModal(el);
+                }
+            });
+
             // 1. TRANSISI 2-FASE HALUS ANTAR PANEL
             const navButtons = Array.from(document.querySelectorAll('.admin-nav-btn'));
             const panels = Array.from(document.querySelectorAll('.admin-tab-panel'));
@@ -1033,6 +1181,7 @@
                     'via-blue-950',
                     'to-blue-900',
                     'text-white',
+                    'hover:text-white',
                     'font-semibold',
                     'shadow-xs'
                 ];
@@ -1361,7 +1510,7 @@
                     },
                 });
 
-                const activeRangeClasses = ['bg-gradient-to-r', 'from-slate-900', 'via-blue-950', 'to-blue-900', 'text-white', 'shadow-2xs'];
+                const activeRangeClasses = ['bg-gradient-to-r', 'from-slate-900', 'via-blue-950', 'to-blue-900', 'text-white', 'hover:text-white', 'shadow-2xs'];
 
                 function applyChartRange(rangeKey) {
                     const { buckets, labelText } = buildBuckets(rangeKey);
@@ -1395,7 +1544,7 @@
                 });
             }
 
-            // 3. PENCARIAN, SORTING TOGGLE (ASC/DESC), & PAGINATION (10 DATA) DAFTAR PENGGUNA
+            // 3. PENCARIAN (TERMASUK ID USER), SORTING TOGGLE (ASC/DESC), & PAGINATION (10 DATA) DAFTAR PENGGUNA
             const usersTableBody = document.getElementById('usersTableBody');
             const userSearchInput = document.getElementById('userSearchInput');
             const userSortFieldSelect = document.getElementById('userSortField');
@@ -1434,15 +1583,23 @@
 
                     const filteredRows = allUserRows.filter((row) => {
                         if (!keyword) return true;
+                        const code = row.dataset.code || '';
                         const name = row.dataset.name || '';
                         const email = row.dataset.email || '';
                         const wa = row.dataset.wa || '';
-                        return name.includes(keyword) || email.includes(keyword) || wa.includes(keyword);
+                        return (
+                            code.includes(keyword) ||
+                            name.includes(keyword) ||
+                            email.includes(keyword) ||
+                            wa.includes(keyword)
+                        );
                     });
 
                     filteredRows.sort((a, b) => {
                         let comparison = 0;
-                        if (sortField === 'name') {
+                        if (sortField === 'code') {
+                            comparison = Number(a.dataset.idNum || 0) - Number(b.dataset.idNum || 0);
+                        } else if (sortField === 'name') {
                             comparison = (a.dataset.name || '').localeCompare(b.dataset.name || '', 'id');
                         } else {
                             comparison = Number(a.dataset.joined || 0) - Number(b.dataset.joined || 0);
@@ -1486,7 +1643,7 @@
                             btn.type = 'button';
                             btn.textContent = String(page);
                             btn.className = page === currentPage
-                                ? 'w-8 h-8 rounded-lg bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white text-xs font-bold shadow-2xs cursor-pointer'
+                                ? 'w-8 h-8 rounded-lg bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white hover:text-white text-xs font-bold shadow-2xs cursor-pointer'
                                 : 'w-8 h-8 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-blue-50 text-xs font-semibold cursor-pointer';
                             btn.addEventListener('click', () => {
                                 currentPage = page;
@@ -1532,7 +1689,7 @@
                 renderUsersTable();
             }
 
-            // 4. FILTER STATUS, PENCARIAN NAMA PENGGUNA, SORTING TOGGLE (ASC/DESC), & PAGINATION (10 DATA) DAFTAR BARANG
+            // 4. FILTER STATUS, PENCARIAN (TERMASUK ID PRODUCT), SORTING TOGGLE (ASC/DESC), & PAGINATION (10 DATA) DAFTAR BARANG
             const productsTableBody = document.getElementById('productsTableBody');
             const productSearchInput = document.getElementById('productUserSearchInput');
             const productSortFieldSelect = document.getElementById('productSortField');
@@ -1560,6 +1717,7 @@
                         'via-blue-950',
                         'to-blue-900',
                         'text-white',
+                        'hover:text-white',
                         'shadow-2xs'
                     ];
 
@@ -1621,13 +1779,21 @@
                         if (!matchesStatus) return false;
 
                         if (!keyword) return true;
+                        const code = row.dataset.code || '';
+                        const productName = row.dataset.productName || '';
                         const userName = row.dataset.userName || '';
-                        return userName.includes(keyword);
+                        return (
+                            code.includes(keyword) ||
+                            productName.includes(keyword) ||
+                            userName.includes(keyword)
+                        );
                     });
 
                     filteredRows.sort((a, b) => {
                         let comparison = 0;
-                        if (sortField === 'product_name') {
+                        if (sortField === 'code') {
+                            comparison = Number(a.dataset.idNum || 0) - Number(b.dataset.idNum || 0);
+                        } else if (sortField === 'product_name') {
                             comparison = (a.dataset.productName || '').localeCompare(b.dataset.productName || '', 'id');
                         } else if (sortField === 'user_name') {
                             comparison = (a.dataset.userName || '').localeCompare(b.dataset.userName || '', 'id');
@@ -1675,7 +1841,7 @@
                             btn.type = 'button';
                             btn.textContent = String(page);
                             btn.className = page === currentPage
-                                ? 'w-8 h-8 rounded-lg bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white text-xs font-bold shadow-2xs cursor-pointer'
+                                ? 'w-8 h-8 rounded-lg bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white hover:text-white text-xs font-bold shadow-2xs cursor-pointer'
                                 : 'w-8 h-8 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-blue-50 text-xs font-semibold cursor-pointer';
                             btn.addEventListener('click', () => {
                                 currentPage = page;
@@ -1740,26 +1906,66 @@
                 let selectedTarget = 'all';
                 let selectedStatus = 'all';
 
-                const activeNavyBtn = ['bg-gradient-to-r', 'from-slate-900', 'via-blue-950', 'to-blue-900', 'text-white', 'shadow-2xs'];
+                const activeNavyBtn = [
+                    'bg-gradient-to-r',
+                    'from-slate-900',
+                    'via-blue-950',
+                    'to-blue-900',
+                    'text-white',
+                    'hover:text-white',
+                    'shadow-2xs'
+                ];
 
                 function syncReportFilterUI() {
                     reportTargetBtns.forEach((btn) => {
-                        const isActive = btn.dataset.reportTargetFilter === selectedTarget;
-                        btn.classList.remove(...activeNavyBtn, 'bg-slate-100', 'text-slate-700', 'border', 'border-slate-200');
+                        const filterVal = btn.dataset.reportTargetFilter;
+                        const isActive = filterVal === selectedTarget;
+                        btn.classList.remove(
+                            ...activeNavyBtn,
+                            'bg-slate-100',
+                            'text-slate-700',
+                            'border',
+                            'border-slate-200',
+                            'hover:bg-blue-50',
+                            'hover:text-blue-950',
+                            'hover:bg-indigo-50',
+                            'hover:text-indigo-900'
+                        );
                         if (isActive) {
                             btn.classList.add(...activeNavyBtn);
                         } else {
                             btn.classList.add('bg-slate-100', 'text-slate-700', 'border', 'border-slate-200');
+                            if (filterVal === 'product') {
+                                btn.classList.add('hover:bg-blue-50', 'hover:text-blue-950');
+                            } else if (filterVal === 'user') {
+                                btn.classList.add('hover:bg-indigo-50', 'hover:text-indigo-900');
+                            }
                         }
                     });
 
                     reportStatusBtns.forEach((btn) => {
-                        const isActive = btn.dataset.reportStatusFilter === selectedStatus;
-                        btn.classList.remove(...activeNavyBtn, 'bg-slate-100', 'text-slate-700', 'border', 'border-slate-200');
+                        const filterVal = btn.dataset.reportStatusFilter;
+                        const isActive = filterVal === selectedStatus;
+                        btn.classList.remove(
+                            ...activeNavyBtn,
+                            'bg-slate-100',
+                            'text-slate-700',
+                            'border',
+                            'border-slate-200',
+                            'hover:bg-amber-50',
+                            'hover:text-amber-800',
+                            'hover:bg-emerald-50',
+                            'hover:text-emerald-800'
+                        );
                         if (isActive) {
                             btn.classList.add(...activeNavyBtn);
                         } else {
                             btn.classList.add('bg-slate-100', 'text-slate-700', 'border', 'border-slate-200');
+                            if (filterVal === 'pending') {
+                                btn.classList.add('hover:bg-amber-50', 'hover:text-amber-800');
+                            } else if (filterVal === 'resolved') {
+                                btn.classList.add('hover:bg-emerald-50', 'hover:text-emerald-800');
+                            }
                         }
                     });
                 }
@@ -1794,6 +2000,8 @@
                         renderReportsTable();
                     });
                 });
+
+                renderReportsTable();
             }
         });
 
@@ -1803,6 +2011,7 @@
             document.getElementById('modalNamaBarang').textContent = btn.dataset.nama;
             document.getElementById('modalHarga').textContent = btn.dataset.harga;
             document.getElementById('modalKategori').textContent = btn.dataset.kategori;
+            document.getElementById('modalIdUser').textContent = btn.dataset.idUser || '-';
             document.getElementById('modalPenjual').textContent = btn.dataset.penjual;
             document.getElementById('modalEmail').textContent = btn.dataset.email;
             document.getElementById('modalWa').textContent = btn.dataset.wa;
@@ -1837,28 +2046,104 @@
             document.getElementById('modalRejectForm').action = btn.dataset.rejectUrl;
             document.getElementById('modalRejectionReason').value = '';
 
-            modal.classList.remove('hidden');
+            showOverlayModal(modal);
         }
 
         function closeModerasiModal() {
             const video = document.getElementById('modalVideo');
             if (video) video.pause();
-            if (modal) modal.classList.add('hidden');
+            hideOverlayModal(modal);
         }
 
         const warningModal = document.getElementById('warningModal');
+
+        const warningReasonSelect = document.getElementById('warningReasonSelect');
+        const warningReasonFinal = document.getElementById('warningReasonFinal');
+        const warningCustomReasonWrapper = document.getElementById('warningCustomReasonWrapper');
+        const warningReasonCustomInput = document.getElementById('warningReasonCustomInput');
+        const warningFormEl = document.getElementById('warningForm');
+
+        function syncWarningReasonField() {
+            if (!warningReasonSelect || !warningReasonFinal) return;
+            const selected = warningReasonSelect.value;
+
+            if (selected === 'Lainnya') {
+                if (warningCustomReasonWrapper) warningCustomReasonWrapper.classList.remove('hidden');
+                if (warningReasonCustomInput) {
+                    warningReasonCustomInput.required = true;
+                    warningReasonFinal.value = warningReasonCustomInput.value.trim();
+                }
+            } else {
+                if (warningCustomReasonWrapper) warningCustomReasonWrapper.classList.add('hidden');
+                if (warningReasonCustomInput) {
+                    warningReasonCustomInput.required = false;
+                    warningReasonCustomInput.value = '';
+                }
+                warningReasonFinal.value = selected;
+            }
+        }
+
+        if (warningReasonSelect) {
+            warningReasonSelect.addEventListener('change', syncWarningReasonField);
+        }
+        if (warningReasonCustomInput) {
+            warningReasonCustomInput.addEventListener('input', syncWarningReasonField);
+        }
+        if (warningFormEl) {
+            warningFormEl.addEventListener('submit', function (e) {
+                syncWarningReasonField();
+                if (!warningReasonFinal || !warningReasonFinal.value.trim()) {
+                    e.preventDefault();
+                    if (warningReasonSelect && warningReasonSelect.value === 'Lainnya' && warningReasonCustomInput) {
+                        warningReasonCustomInput.focus();
+                    } else if (warningReasonSelect) {
+                        warningReasonSelect.focus();
+                    }
+                }
+            });
+        }
 
         function openWarningModal(btn) {
             if (!warningModal) return;
             document.getElementById('warningTargetUser').textContent = `${btn.dataset.userName} (${btn.dataset.userEmail})`;
             document.getElementById('warningForm').action = btn.dataset.warnUrl;
-            document.getElementById('warningReasonInput').value = '';
-            warningModal.classList.remove('hidden');
+            if (warningReasonSelect) warningReasonSelect.value = '';
+            if (warningReasonCustomInput) warningReasonCustomInput.value = '';
+            if (warningReasonFinal) warningReasonFinal.value = '';
+            if (warningCustomReasonWrapper) warningCustomReasonWrapper.classList.add('hidden');
+            document.getElementById('warningSuspendDuration').value = 'none';
+
+            const banner = document.getElementById('activeSuspendBanner');
+            const untilText = document.getElementById('activeSuspendUntilText');
+            const btnUnsuspend = document.getElementById('btnUnsuspendUser');
+            const isSuspended = btn.dataset.suspended === '1';
+
+            if (banner && untilText && btnUnsuspend) {
+                if (isSuspended) {
+                    banner.classList.remove('hidden');
+                    untilText.textContent = btn.dataset.suspendedUntilLabel
+                        ? `Berakhir pada: ${btn.dataset.suspendedUntilLabel}`
+                        : 'Masa suspend aktif';
+                    btnUnsuspend.onclick = function () {
+                        const form = document.createElement('form');
+                        form.method = 'POST';
+                        form.action = btn.dataset.unsuspendUrl;
+                        form.innerHTML = `<input type="hidden" name="_token" value="{{ csrf_token() }}">`;
+                        document.body.appendChild(form);
+                        form.submit();
+                    };
+                } else {
+                    banner.classList.add('hidden');
+                    untilText.textContent = '-';
+                    btnUnsuspend.onclick = null;
+                }
+            }
+
+            showOverlayModal(warningModal);
         }
 
         function closeWarningModal() {
-            if (!warningModal) return;
-            warningModal.classList.add('hidden');
+            hideOverlayModal(warningModal);
         }
 
         const adminMessageModal = document.getElementById('adminMessageModal');
@@ -1868,12 +2153,11 @@
             document.getElementById('messageTargetUser').textContent = `${btn.dataset.userName} (${btn.dataset.userEmail})`;
             document.getElementById('adminMessageForm').action = btn.dataset.messageUrl;
             document.getElementById('adminMessageBody').value = '';
-            adminMessageModal.classList.remove('hidden');
+            showOverlayModal(adminMessageModal);
         }
 
         function closeAdminMessageModal() {
-            if (!adminMessageModal) return;
-            adminMessageModal.classList.add('hidden');
+            hideOverlayModal(adminMessageModal);
         }
 
         if (modal) {
@@ -1896,9 +2180,9 @@
 
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
-                if (modal && !modal.classList.contains('hidden')) closeModerasiModal();
-                if (warningModal && !warningModal.classList.contains('hidden')) closeWarningModal();
-                if (adminMessageModal && !adminMessageModal.classList.contains('hidden')) closeAdminMessageModal();
+                if (modal && modal.style.display !== 'none') closeModerasiModal();
+                if (warningModal && warningModal.style.display !== 'none') closeWarningModal();
+                if (adminMessageModal && adminMessageModal.style.display !== 'none') closeAdminMessageModal();
             }
         });
     </script>

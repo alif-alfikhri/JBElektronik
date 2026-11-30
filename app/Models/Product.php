@@ -10,6 +10,7 @@ class Product extends Model
     use HasFactory;
 
     protected $fillable = [
+        'code',
         'user_id',
         'category_id',
         'nama_barang',
@@ -28,6 +29,18 @@ class Product extends Model
     protected $casts = [
         'moderated_at' => 'datetime',
     ];
+
+    // Otomatis generate PR-{id} setelah produk disimpan ke database
+    protected static function booted(): void
+    {
+        static::created(function (Product $product) {
+            if (empty($product->code)) {
+                $product->forceFill([
+                    'code' => 'PR-' . $product->id,
+                ])->saveQuietly();
+            }
+        });
+    }
 
     // Tambahkan relasi ke User (Mahasiswa yang menjual)
     public function user()

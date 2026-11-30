@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Product;
-use App\Models\User;
-use Illuminate\Http\Request;
-use App\Models\UserWarning;
-use Illuminate\Support\Facades\Auth;
 use App\Models\Message;
+use App\Models\Product;
 use App\Models\Report;
+use App\Models\User;
+use App\Models\UserWarning;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class SuperAdminController extends Controller
 {
@@ -35,7 +35,7 @@ class SuperAdminController extends Controller
 
         $pendingReportsCount = $reports->where('status', 'pending')->count();
 
-        return view('admin.dashboard', compact('users', 'pendingProducts', 'allProducts'));
+        return view('admin.dashboard', compact('users', 'pendingProducts', 'allProducts', 'reports', 'pendingReportsCount'));
     }
 
     public function approve(Product $product)
@@ -68,8 +68,9 @@ class SuperAdminController extends Controller
 
     public function warnUser(Request $request, User $user)
     {
-        $request->validate([
+        $validated = $request->validate([
             'reason' => ['required', 'string', 'max:1000'],
+            'suspend_duration' => ['nullable', 'in:none,1_day,1_week,1_month'],
         ], [
             'reason.required' => 'Alasan pelanggaran wajib diisi.',
         ]);
@@ -77,11 +78,48 @@ class SuperAdminController extends Controller
         UserWarning::create([
             'user_id'  => $user->id,
             'admin_id' => Auth::id(),
-            'reason'   => $request->reason,
+            'reason'   => $validated['reason'],
             'is_read'  => false,
         ]);
 
+        $duration = $validated['suspend_duration'] ?? 'none';
+
+        if ($duration !== 'none') {
+            $suspendedUntil = match ($duration) {
+                '1_day' => now()->addDay(),
+                '1_week' => now()->addWeek(),
+                '1_month' => now()->addMonth(),
+                default => null,
+            };
+
+            if ($suspendedUntil !== null) {
+                $user->forceFill([
+                    'suspended_until' => $suspendedUntil,
+                    'suspend_reason' => $validated['reason'],
+                ])->save();
+
+                $label = match ($duration) {
+                    '1_day' => 'sehari',
+                    '1_week' => 'seminggu',
+                    '1_month' => 'sebulan',
+                    default => '',
+                };
+
+                return back()->with('success', "Peringatan dikirim dan akun {$user->name} berhasil disuspend selama {$label}.");
+            }
+        }
+
         return back()->with('success', "Peringatan berhasil dikirim ke {$user->name}.");
+    }
+
+    public function unsuspendUser(User $user)
+    {
+        $user->forceFill([
+            'suspended_until' => null,
+            'suspend_reason' => null,
+        ])->save();
+
+        return back()->with('success', "Suspend untuk akun {$user->name} berhasil dibatalkan.");
     }
 
     public function sendAdminMessage(Request $request, User $user)

@@ -181,5 +181,112 @@
         </script>
 
         @stack('scripts')
+
+        <!-- Pop-up Suspend Terkunci (Hitungan Mundur Jam, Menit, Detik) -->
+        @auth
+            @php
+                $authUser = auth()->user();
+                $isUserSuspended = $authUser && (
+                    method_exists($authUser, 'isSuspended')
+                        ? $authUser->isSuspended()
+                        : (!empty($authUser->suspended_until) && now()->lt(\Carbon\Carbon::parse($authUser->suspended_until)))
+                );
+                $suspendedUntilTimestamp = ($isUserSuspended && !empty($authUser->suspended_until))
+                    ? \Carbon\Carbon::parse($authUser->suspended_until)->timestamp
+                    : 0;
+            @endphp
+
+            @if($isUserSuspended && $suspendedUntilTimestamp > 0)
+                <div
+                    id="user-suspend-popup"
+                    data-target-ts="{{ $suspendedUntilTimestamp }}"
+                    style="position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100vw; height: 100vh; z-index: 2147483647;"
+                    class="flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs select-none"
+                >
+                    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border-2 border-orange-500 overflow-hidden">
+                        <div class="px-6 py-4 bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 border-b border-orange-200">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-orange-600">
+                                Akun Sedang Disuspend
+                            </span>
+                            <h2 class="text-lg font-extrabold text-gray-900 mt-0.5">
+                                Akses Akun Sementara Dibekukan
+                            </h2>
+                        </div>
+
+                        <div class="p-6 space-y-4 text-center">
+                            <p class="text-xs text-gray-600 leading-relaxed">
+                                Akun Anda sedang dalam masa suspend akibat pelanggaran aturan. Pop-up ini tidak dapat ditutup hingga hitungan mundur berakhir.
+                            </p>
+
+                            @if(!empty($authUser->suspend_reason))
+                                <div class="p-3 rounded-xl bg-orange-50/70 border border-orange-200 text-left text-xs text-gray-700">
+                                    <span class="font-bold text-gray-900">Alasan:</span>
+                                    <span class="whitespace-pre-line">{{ $authUser->suspend_reason }}</span>
+                                </div>
+                            @endif
+
+                            <div class="grid grid-cols-3 gap-2.5 pt-1">
+                                <div class="p-3 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 text-white shadow-xs">
+                                    <div id="suspend-cd-hours" class="text-2xl font-extrabold tabular-nums">00</div>
+                                    <div class="text-[11px] font-semibold text-orange-100 mt-0.5">Jam</div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 text-white shadow-xs">
+                                    <div id="suspend-cd-minutes" class="text-2xl font-extrabold tabular-nums">00</div>
+                                    <div class="text-[11px] font-semibold text-orange-100 mt-0.5">Menit</div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 text-white shadow-xs">
+                                    <div id="suspend-cd-seconds" class="text-2xl font-extrabold tabular-nums">00</div>
+                                    <div class="text-[11px] font-semibold text-orange-100 mt-0.5">Detik</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <script>
+                    (function () {
+                        const suspendPopup = document.getElementById('user-suspend-popup');
+                        if (!suspendPopup) return;
+
+                        document.documentElement.classList.add('overflow-hidden');
+                        document.body.classList.add('overflow-hidden');
+
+                        const targetMs = Number(suspendPopup.dataset.targetTs || 0) * 1000;
+                        const hoursEl = document.getElementById('suspend-cd-hours');
+                        const minutesEl = document.getElementById('suspend-cd-minutes');
+                        const secondsEl = document.getElementById('suspend-cd-seconds');
+
+                        const padTwo = (val) => String(Math.max(0, val)).padStart(2, '0');
+
+                        const updateCountdown = () => {
+                            const remainingMs = targetMs - Date.now();
+                            if (remainingMs <= 0) {
+                                if (hoursEl) hoursEl.textContent = '00';
+                                if (minutesEl) minutesEl.textContent = '00';
+                                if (secondsEl) secondsEl.textContent = '00';
+                                clearInterval(countdownInterval);
+                                document.documentElement.classList.remove('overflow-hidden');
+                                document.body.classList.remove('overflow-hidden');
+                                suspendPopup.remove();
+                                window.location.reload();
+                                return;
+                            }
+
+                            const totalSeconds = Math.floor(remainingMs / 1000);
+                            const hours = Math.floor(totalSeconds / 3600);
+                            const minutes = Math.floor((totalSeconds % 3600) / 60);
+                            const seconds = totalSeconds % 60;
+
+                            if (hoursEl) hoursEl.textContent = padTwo(hours);
+                            if (minutesEl) minutesEl.textContent = padTwo(minutes);
+                            if (secondsEl) secondsEl.textContent = padTwo(seconds);
+                        };
+
+                        updateCountdown();
+                        const countdownInterval = setInterval(updateCountdown, 1000);
+                    })();
+                </script>
+            @endif
+        @endauth
     </body>
 </html>

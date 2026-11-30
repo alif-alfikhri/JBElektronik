@@ -20,6 +20,7 @@
     <!-- Panggil Partial Footer Khusus Admin -->
     @include('partials.admin-footer')
 
+    @stack('modals')
     @stack('scripts')
 </body>
 </html>

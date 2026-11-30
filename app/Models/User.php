@@ -10,7 +10,17 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'no_whatsapp', 'role', 'avatar'])]
+#[Fillable([
+    'code',
+    'name',
+    'email',
+    'password',
+    'no_whatsapp',
+    'role',
+    'avatar',
+    'suspended_until',
+    'suspend_reason',
+])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -27,7 +37,25 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'suspended_until' => 'datetime',
         ];
+    }
+
+    // Otomatis generate US-{id} setelah akun pengguna dibuat
+    protected static function booted(): void
+    {
+        static::created(function (User $user) {
+            if (empty($user->code)) {
+                $user->forceFill([
+                    'code' => 'US-' . $user->id,
+                ])->saveQuietly();
+            }
+        });
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_until !== null && now()->lt($this->suspended_until);
     }
 
     public function getAvatarUrlAttribute(): ?string

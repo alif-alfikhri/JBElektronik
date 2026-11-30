@@ -76,6 +76,7 @@ Route::middleware(['auth', 'admin'])
         Route::match(['post', 'patch'], '/products/{product}/approve', [SuperAdminController::class, 'approve'])->name('products.approve');
         Route::match(['post', 'patch'], '/products/{product}/reject', [SuperAdminController::class, 'reject'])->name('products.reject');
         Route::post('/users/{user}/warn', [SuperAdminController::class, 'warnUser'])->name('users.warn');
+        Route::post('/users/{user}/unsuspend', [SuperAdminController::class, 'unsuspendUser'])->name('users.unsuspend');
         Route::post('/users/{user}/message', [SuperAdminController::class, 'sendAdminMessage'])->name('users.message');
         Route::patch('/reports/{report}/resolve', [SuperAdminController::class, 'resolveReport'])->name('reports.resolve');
     });
