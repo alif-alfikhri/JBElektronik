@@ -6,6 +6,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Mahasiswa\TokoController;
 use App\Http\Controllers\Mahasiswa\ProfileController;
+use App\Http\Controllers\Mahasiswa\ReportController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\Admin\SuperAdminController;
@@ -41,6 +42,9 @@ Route::middleware(['auth'])->prefix('mahasiswa')->name('mahasiswa.')->group(func
     Route::get('/akun', [ProfileController::class, 'index'])->name('profile.index');
     Route::put('/akun', [ProfileController::class, 'update'])->name('profile.update');
     Route::post('/akun/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar.update');
+
+    // Kirim Laporan Barang / Pengguna
+    Route::post('/laporan', [ReportController::class, 'store'])->name('reports.store');
 });
 
 // Route Guest (Login & Register)
@@ -73,6 +77,7 @@ Route::middleware(['auth', 'admin'])
         Route::match(['post', 'patch'], '/products/{product}/reject', [SuperAdminController::class, 'reject'])->name('products.reject');
         Route::post('/users/{user}/warn', [SuperAdminController::class, 'warnUser'])->name('users.warn');
         Route::post('/users/{user}/message', [SuperAdminController::class, 'sendAdminMessage'])->name('users.message');
+        Route::patch('/reports/{report}/resolve', [SuperAdminController::class, 'resolveReport'])->name('reports.resolve');
     });
 
 // Logout

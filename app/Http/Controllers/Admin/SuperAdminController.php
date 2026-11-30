@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use App\Models\UserWarning;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Message;
+use App\Models\Report;
 
 class SuperAdminController extends Controller
 {
@@ -27,6 +28,12 @@ class SuperAdminController extends Controller
         $allProducts = Product::with(['user', 'category', 'photos'])
             ->latest()
             ->get();
+
+        $reports = Report::with(['reporter', 'product', 'reportedUser'])
+            ->latest()
+            ->get();
+
+        $pendingReportsCount = $reports->where('status', 'pending')->count();
 
         return view('admin.dashboard', compact('users', 'pendingProducts', 'allProducts'));
     }
@@ -93,5 +100,14 @@ class SuperAdminController extends Controller
         ]);
 
         return back()->with('success', "Pesan dari admin berhasil dikirim ke {$user->name}.");
+    }
+
+    public function resolveReport(Report $report)
+    {
+        $report->update([
+            'status' => 'resolved',
+        ]);
+
+        return back()->with('success', 'Status laporan berhasil diperbarui menjadi selesai.');
     }
 }

@@ -9,6 +9,11 @@
     $approvedProducts = $allProducts->where('moderation_status', 'approved');
     $rejectedProducts = $allProducts->where('moderation_status', 'rejected');
 
+    $reportsList = isset($reports)
+        ? $reports
+        : \App\Models\Report::with(['reporter', 'product', 'reportedUser'])->latest()->get();
+    $pendingReportsCount = $reportsList->where('status', 'pending')->count();
+
     $approvedProductsPayload = $approvedProducts
         ->map(function ($p) use ($tz) {
             $dt = $p->created_at ? \Carbon\Carbon::parse($p->created_at)->timezone($tz) : null;
@@ -37,7 +42,7 @@
             <h1 class="text-2xl font-extrabold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 bg-clip-text text-transparent">
                 Dashboard Admin
             </h1>
-            <p class="text-sm text-slate-600">Moderasi barang dagangan, pantau daftar pengguna, dan kelola seluruh barang.</p>
+            <p class="text-sm text-slate-600">Moderasi barang dagangan, pantau daftar pengguna, kelola barang, dan tinjau laporan.</p>
         </div>
     </div>
 
@@ -94,11 +99,11 @@
                 </div>
 
                 <div class="bg-white rounded-2xl border-2 border-blue-950 p-5 shadow-sm">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Pengguna</p>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Laporan Masuk</p>
                     <p class="mt-2 text-3xl font-extrabold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 bg-clip-text text-transparent">
-                        {{ $users->count() }}
+                        {{ $pendingReportsCount }}
                     </p>
-                    <p class="mt-1 text-xs text-slate-500">Mahasiswa terdaftar</p>
+                    <p class="mt-1 text-xs text-slate-500">Menunggu tinjauan ({{ $reportsList->count() }} total)</p>
                 </div>
             </div>
 
@@ -154,7 +159,7 @@
                         </div>
                         <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-950 shrink-0">
                             <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-slate-900 via-blue-950 to-blue-900 inline-block"></span>
-                            Total Pengguna
+                            Total Pengguna ({{ $users->count() }})
                         </span>
                     </div>
                     <div class="relative h-64 w-full">
@@ -625,6 +630,204 @@
             </div>
         </section>
 
+        {{-- 4. LAPORAN BARANG & PENGGUNA --}}
+        <section
+            id="laporan-masuk"
+            data-admin-panel="laporan"
+            data-admin-panel-index="4"
+            class="admin-tab-panel hidden bg-white rounded-2xl border-2 border-blue-950 shadow-sm overflow-hidden"
+        >
+            <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-gradient-to-r from-slate-50 via-blue-50/60 to-slate-50">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Laporan Barang &amp; Pengguna</h2>
+                    <p class="text-xs text-slate-600">Daftar laporan yang dikirim mahasiswa dari halaman detail barang.</p>
+                </div>
+                <span id="reportsFilteredCountBadge" class="self-start sm:self-auto px-3 py-1 text-xs font-bold rounded-full bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white shadow-2xs">
+                    {{ $pendingReportsCount }} Pending &middot; {{ $reportsList->count() }} Total
+                </span>
+            </div>
+
+            {{-- Filter Jenis & Status Laporan --}}
+            <div class="px-6 py-3.5 border-b border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3">
+                <div class="inline-flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter jenis target laporan">
+                    <button
+                        type="button"
+                        data-report-target-filter="all"
+                        class="report-target-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white shadow-2xs transition-all cursor-pointer"
+                    >
+                        Semua Jenis
+                    </button>
+                    <button
+                        type="button"
+                        data-report-target-filter="product"
+                        class="report-target-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-950 border border-slate-200 transition-all cursor-pointer"
+                    >
+                        Barang
+                    </button>
+                    <button
+                        type="button"
+                        data-report-target-filter="user"
+                        class="report-target-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 border border-slate-200 transition-all cursor-pointer"
+                    >
+                        Pengguna
+                    </button>
+                </div>
+
+                <div class="inline-flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter status laporan">
+                    <button
+                        type="button"
+                        data-report-status-filter="all"
+                        class="report-status-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white shadow-2xs transition-all cursor-pointer"
+                    >
+                        Semua Status
+                    </button>
+                    <button
+                        type="button"
+                        data-report-status-filter="pending"
+                        class="report-status-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-amber-50 hover:text-amber-800 border border-slate-200 transition-all cursor-pointer"
+                    >
+                        Menunggu
+                    </button>
+                    <button
+                        type="button"
+                        data-report-status-filter="resolved"
+                        class="report-status-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 border border-slate-200 transition-all cursor-pointer"
+                    >
+                        Selesai
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200 text-sm">
+                    <thead class="bg-slate-50 text-slate-600 uppercase text-xs">
+                        <tr>
+                            <th class="px-5 py-3 text-left font-semibold">Target Laporan</th>
+                            <th class="px-5 py-3 text-left font-semibold">Pelapor</th>
+                            <th class="px-5 py-3 text-left font-semibold">Alasan</th>
+                            <th class="px-5 py-3 text-left font-semibold">Status</th>
+                            <th class="px-5 py-3 text-right font-semibold">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportsTableBody" class="divide-y divide-slate-200 bg-white">
+                        @forelse($reportsList as $report)
+                            @php
+                                $repDt = $report->created_at
+                                    ? \Carbon\Carbon::parse($report->created_at)->timezone($tz)
+                                    : null;
+                                $repTimeFormatted = $repDt
+                                    ? ($repDt->day . ' ' . ($bulanIndoShort[$repDt->month] ?? $repDt->format('M')) . ' ' . $repDt->year . ' • ' . $repDt->format('H:i'))
+                                    : '-';
+                            @endphp
+                            <tr
+                                class="report-data-row hover:bg-blue-50/30 transition-colors"
+                                data-report-target="{{ $report->target_type }}"
+                                data-report-status="{{ $report->status }}"
+                            >
+                                <td class="px-5 py-3.5 align-top">
+                                    @if($report->target_type === 'product')
+                                        <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-blue-100 text-blue-950 mb-1">
+                                            Barang
+                                        </span>
+                                        <div class="font-bold text-slate-900">
+                                            {{ $report->product->nama_barang ?? 'Barang telah dihapus' }}
+                                        </div>
+                                        @if($report->reportedUser)
+                                            <div class="text-xs text-slate-500 mt-0.5">Penjual: {{ $report->reportedUser->name }}</div>
+                                        @endif
+                                    @else
+                                        <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-indigo-100 text-indigo-900 mb-1">
+                                            Pengguna
+                                        </span>
+                                        <div class="font-bold text-slate-900">
+                                            {{ $report->reportedUser->name ?? 'Pengguna tidak ditemukan' }}
+                                        </div>
+                                        @if($report->reportedUser)
+                                            <div class="text-xs text-slate-500 mt-0.5">{{ $report->reportedUser->email }}</div>
+                                        @endif
+                                    @endif
+                                </td>
+
+                                <td class="px-5 py-3.5 align-top whitespace-nowrap">
+                                    <div class="font-medium text-slate-900">{{ $report->reporter->name ?? '-' }}</div>
+                                    <div class="text-xs text-slate-500">{{ $repTimeFormatted }}</div>
+                                </td>
+
+                                <td class="px-5 py-3.5 align-top max-w-xs">
+                                    <div class="font-semibold text-slate-800">{{ $report->reason_option }}</div>
+                                    @if(!empty($report->custom_reason))
+                                        <p class="text-xs text-slate-600 mt-1 bg-slate-50 border border-slate-200 rounded-lg p-2 whitespace-pre-line">
+                                            {{ $report->custom_reason }}
+                                        </p>
+                                    @endif
+                                </td>
+
+                                <td class="px-5 py-3.5 align-top whitespace-nowrap">
+                                    @if($report->status === 'resolved')
+                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                                            Selesai
+                                        </span>
+                                    @else
+                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                                            Menunggu
+                                        </span>
+                                    @endif
+                                </td>
+
+                                <td class="px-5 py-3.5 align-top text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        @if($report->reportedUser)
+                                            <button
+                                                type="button"
+                                                onclick="openWarningModal(this)"
+                                                data-user-name="{{ $report->reportedUser->name }}"
+                                                data-user-email="{{ $report->reportedUser->email }}"
+                                                data-warn-url="{{ route('admin.users.warn', $report->reportedUser->id) }}"
+                                                title="Beri Peringatan Pelanggaran"
+                                                aria-label="Beri Peringatan Pelanggaran"
+                                                class="p-2 rounded-lg text-blue-950 hover:bg-blue-50 border border-slate-300 transition-colors cursor-pointer"
+                                            >
+                                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                                    <path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" />
+                                                </svg>
+                                            </button>
+                                        @endif
+
+                                        @if($report->status !== 'resolved')
+                                            <form action="{{ route('admin.reports.resolve', $report->id) }}" method="POST" class="inline">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button
+                                                    type="submit"
+                                                    class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 hover:from-blue-950 hover:to-blue-800 text-white text-xs font-semibold shadow-2xs transition-all cursor-pointer"
+                                                >
+                                                    Tandai Selesai
+                                                </button>
+                                            </form>
+                                        @else
+                                            <span class="text-xs text-slate-400 px-2">Ditinjau</span>
+                                        @endif
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr id="reportsInitialEmptyRow">
+                                <td colspan="5" class="px-6 py-10 text-center text-sm text-slate-500">
+                                    Belum ada laporan yang masuk.
+                                </td>
+                            </tr>
+                        @endforelse
+
+                        <tr id="reportsFilterEmptyRow" class="hidden">
+                            <td colspan="5" class="px-6 py-8 text-center text-sm text-slate-500">
+                                Tidak ada laporan yang cocok dengan filter tersebut.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
     </div>
 </div>
 
@@ -965,6 +1168,7 @@
                     '#moderasi-barang': 1,
                     '#daftar-pengguna': 2,
                     '#daftar-barang': 3,
+                    '#laporan-masuk': 4,
                 };
 
                 if (window.location.hash && Object.prototype.hasOwnProperty.call(hashMap, window.location.hash)) {
@@ -1523,6 +1727,73 @@
                 }
 
                 renderProductsTable();
+            }
+
+            // 5. FILTER TAB LAPORAN BARANG & PENGGUNA
+            const reportsTableBody = document.getElementById('reportsTableBody');
+            const reportTargetBtns = Array.from(document.querySelectorAll('.report-target-filter-btn'));
+            const reportStatusBtns = Array.from(document.querySelectorAll('.report-status-filter-btn'));
+            const reportsFilterEmptyRow = document.getElementById('reportsFilterEmptyRow');
+
+            if (reportsTableBody && (reportTargetBtns.length || reportStatusBtns.length)) {
+                const allReportRows = Array.from(reportsTableBody.querySelectorAll('.report-data-row'));
+                let selectedTarget = 'all';
+                let selectedStatus = 'all';
+
+                const activeNavyBtn = ['bg-gradient-to-r', 'from-slate-900', 'via-blue-950', 'to-blue-900', 'text-white', 'shadow-2xs'];
+
+                function syncReportFilterUI() {
+                    reportTargetBtns.forEach((btn) => {
+                        const isActive = btn.dataset.reportTargetFilter === selectedTarget;
+                        btn.classList.remove(...activeNavyBtn, 'bg-slate-100', 'text-slate-700', 'border', 'border-slate-200');
+                        if (isActive) {
+                            btn.classList.add(...activeNavyBtn);
+                        } else {
+                            btn.classList.add('bg-slate-100', 'text-slate-700', 'border', 'border-slate-200');
+                        }
+                    });
+
+                    reportStatusBtns.forEach((btn) => {
+                        const isActive = btn.dataset.reportStatusFilter === selectedStatus;
+                        btn.classList.remove(...activeNavyBtn, 'bg-slate-100', 'text-slate-700', 'border', 'border-slate-200');
+                        if (isActive) {
+                            btn.classList.add(...activeNavyBtn);
+                        } else {
+                            btn.classList.add('bg-slate-100', 'text-slate-700', 'border', 'border-slate-200');
+                        }
+                    });
+                }
+
+                function renderReportsTable() {
+                    syncReportFilterUI();
+                    let visibleCount = 0;
+
+                    allReportRows.forEach((row) => {
+                        const matchTarget = selectedTarget === 'all' || row.dataset.reportTarget === selectedTarget;
+                        const matchStatus = selectedStatus === 'all' || row.dataset.reportStatus === selectedStatus;
+                        const isVisible = matchTarget && matchStatus;
+                        row.classList.toggle('hidden', !isVisible);
+                        if (isVisible) visibleCount++;
+                    });
+
+                    if (reportsFilterEmptyRow) {
+                        reportsFilterEmptyRow.classList.toggle('hidden', !(allReportRows.length > 0 && visibleCount === 0));
+                    }
+                }
+
+                reportTargetBtns.forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        selectedTarget = btn.dataset.reportTargetFilter || 'all';
+                        renderReportsTable();
+                    });
+                });
+
+                reportStatusBtns.forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        selectedStatus = btn.dataset.reportStatusFilter || 'all';
+                        renderReportsTable();
+                    });
+                });
             }
         });
 

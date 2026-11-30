@@ -7,7 +7,7 @@
 
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased">
+<body class="min-h-screen flex flex-col bg-gradient-to-br from-slate-100 via-blue-50/50 to-indigo-50/65 text-slate-900 antialiased">
 
     <!-- Panggil Partial Header Khusus Admin -->
     @include('partials.admin-header')

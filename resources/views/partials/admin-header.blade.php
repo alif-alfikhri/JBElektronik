@@ -78,6 +78,31 @@
                         </svg>
                         <span class="hidden sm:inline">Daftar Barang</span>
                     </a>
+
+                    <!-- Menu 4: Laporan Masuk -->
+                    @php
+                        $pendingReportsHeaderCount = isset($reports)
+                            ? $reports->where('status', 'pending')->count()
+                            : \App\Models\Report::where('status', 'pending')->count();
+                    @endphp
+                    <a
+                        href="{{ route('admin.dashboard') }}#laporan-masuk"
+                        data-admin-tab-trigger="laporan"
+                        data-admin-tab-index="4"
+                        title="Laporan Barang & Pengguna"
+                        aria-label="Laporan Barang & Pengguna"
+                        class="admin-nav-btn inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-all text-slate-900 hover:bg-blue-50/80 hover:text-blue-950"
+                    >
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" />
+                        </svg>
+                        <span class="hidden sm:inline">Laporan</span>
+                        @if($pendingReportsHeaderCount > 0)
+                            <span class="admin-badge-count px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white">
+                                {{ $pendingReportsHeaderCount }}
+                            </span>
+                        @endif
+                    </a>
                 </nav>
 
                 <!-- Tombol Logout Berbasis Ikon / Logo -->
@@ -136,6 +161,7 @@
             '#moderasi-barang': 1,
             '#daftar-pengguna': 2,
             '#daftar-barang': 3,
+            '#laporan-masuk': 4,
         };
 
         function syncHeaderActiveState(activeIndex) {
@@ -144,6 +170,7 @@
                     ? Number(btn.dataset.adminTabIndex)
                     : idx;
                 const isActive = btnIndex === activeIndex;
+                const badge = btn.querySelector('.admin-badge-count');
 
                 btn.classList.remove(...activeClasses, ...inactiveClasses, ...legacyDarkClasses);
 
@@ -151,6 +178,23 @@
                     btn.classList.add(...activeClasses);
                 } else {
                     btn.classList.add(...inactiveClasses);
+                }
+
+                if (badge) {
+                    badge.classList.remove(
+                        'bg-white',
+                        'text-blue-950',
+                        'bg-gradient-to-r',
+                        'from-slate-900',
+                        'via-blue-950',
+                        'to-blue-900',
+                        'text-white'
+                    );
+                    if (isActive) {
+                        badge.classList.add('bg-white', 'text-blue-950');
+                    } else {
+                        badge.classList.add('bg-gradient-to-r', 'from-slate-900', 'via-blue-950', 'to-blue-900', 'text-white');
+                    }
                 }
             });
         }

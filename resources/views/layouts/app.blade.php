@@ -46,7 +46,7 @@
                 left: 0;
                 height: 3px;
                 width: 0%;
-                background: linear-gradient(90deg, #f97316, #fb923c);
+                background: linear-gradient(90deg, #f97316, #f59e0b, #ea580c);
                 z-index: 9999;
                 opacity: 0;
                 transition: width 0.25s ease, opacity 0.2s ease;
@@ -55,7 +55,7 @@
         </style>
         @stack('styles')
     </head>
-    <body class="min-h-screen bg-gray-50 flex flex-col antialiased text-gray-800">
+    <body class="min-h-screen bg-gradient-to-br from-orange-50/75 via-amber-50/35 to-orange-100/55 flex flex-col antialiased text-gray-800">
         <!-- Indikator Progress Pindah Halaman -->
         <div id="top-nav-progress"></div>
 
@@ -84,7 +84,7 @@
             @if($activeWarning)
                 <div class="fixed inset-0 z-[99] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
                     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border-2 border-amber-400 overflow-hidden">
-                        <div class="px-6 py-4 bg-amber-50 border-b border-amber-200 flex items-center gap-3">
+                        <div class="px-6 py-4 bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border-b border-amber-200 flex items-center gap-3">
                             <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center flex-shrink-0">
                                 <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
                                     <path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" />
@@ -107,7 +107,7 @@
 
                             <form action="{{ route('mahasiswa.warnings.acknowledge', $activeWarning->id) }}" method="POST">
                                 @csrf
-                                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-bold transition-colors cursor-pointer">
+                                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 via-orange-500 to-amber-500 hover:from-amber-500 hover:to-orange-600 text-white text-sm font-bold shadow-xs transition-all cursor-pointer">
                                     Saya Mengerti &amp; Lanjutkan
                                 </button>
                             </form>

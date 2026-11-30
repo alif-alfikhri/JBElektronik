@@ -7,10 +7,13 @@
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-gray-50 text-gray-900 min-h-screen flex items-center justify-center antialiased">
+<body class="relative min-h-screen bg-gradient-to-br from-orange-50/80 via-amber-50/40 to-orange-100/60 text-gray-900 flex items-center justify-center antialiased overflow-x-hidden">
 
-    <!-- UBAH DISINI: Ganti max-w-md menjadi max-w-5xl dan tambahkan flex justify-center -->
-    <main class="w-full max-w-5xl px-4 py-8 flex justify-center">
+    <!-- Aksen Dekorasi Lembut di Latar Belakang -->
+    <div class="pointer-events-none fixed -top-24 -left-24 w-80 h-80 rounded-full bg-orange-200/35 blur-3xl"></div>
+    <div class="pointer-events-none fixed -bottom-24 -right-24 w-80 h-80 rounded-full bg-amber-200/40 blur-3xl"></div>
+
+    <main class="relative z-10 w-full max-w-5xl px-4 py-8 flex justify-center">
         @yield('content')
     </main>
 
