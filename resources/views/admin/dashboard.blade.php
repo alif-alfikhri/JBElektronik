@@ -772,6 +772,11 @@
                                 $reportedSuspendedLabel = ($isReportedSuspended && $reportedUser && $reportedUser->suspended_until)
                                     ? \Carbon\Carbon::parse($reportedUser->suspended_until)->timezone($tz)->format('d M Y H:i')
                                     : '';
+
+                                $reporterReasonText = trim(
+                                    ($report->reason_option ?? '') .
+                                    (!empty($report->custom_reason) ? ' — ' . trim($report->custom_reason) : '')
+                                );
                             @endphp
                             <tr
                                 class="report-data-row hover:bg-blue-50/30 transition-colors"
@@ -836,6 +841,7 @@
                                                 onclick="openWarningModal(this)"
                                                 data-user-name="{{ $reportedUser->name }}"
                                                 data-user-email="{{ $reportedUser->email }}"
+                                                data-report-reason="{{ $reporterReasonText }}"
                                                 data-suspended="{{ $isReportedSuspended ? '1' : '0' }}"
                                                 data-suspended-until-label="{{ $reportedSuspendedLabel }}"
                                                 data-warn-url="{{ route('admin.users.warn', $reportedUser->id) }}"
@@ -1016,34 +1022,17 @@
                 <form id="warningForm" action="" method="POST" class="space-y-4">
                     @csrf
                     <div>
-                        <label for="warningReasonSelect" class="block text-xs font-bold text-slate-700 mb-1.5">
+                        <label for="warningReasonInput" class="block text-xs font-bold text-slate-700 mb-1.5">
                             Alasan Pelanggaran <span class="text-red-600">*</span>
                         </label>
-                        <select
-                            id="warningReasonSelect"
-                            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900 cursor-pointer"
-                        >
-                            <option value="" disabled selected>-- Pilih alasan pelanggaran --</option>
-                            <option value="Barang terlarang atau tidak sesuai ketentuan kampus">Barang terlarang atau tidak sesuai ketentuan kampus</option>
-                            <option value="Indikasi penipuan atau informasi barang palsu">Indikasi penipuan atau informasi barang palsu</option>
-                            <option value="Harga tidak wajar atau spam katalog">Harga tidak wajar atau spam katalog</option>
-                            <option value="Perilaku atau komunikasi tidak sopan">Perilaku atau komunikasi tidak sopan</option>
-                            <option value="Lainnya">Lainnya</option>
-                        </select>
-
-                        <input type="hidden" id="warningReasonFinal" name="reason" value="">
-
-                        <div id="warningCustomReasonWrapper" class="hidden mt-2.5">
-                            <label for="warningReasonCustomInput" class="block text-[11px] font-semibold text-slate-600 mb-1">
-                                Tuliskan Alasan Lainnya <span class="text-red-600">*</span>
-                            </label>
-                            <textarea
-                                id="warningReasonCustomInput"
-                                rows="2"
-                                placeholder="Tuliskan alasan pelanggaran secara manual..."
-                                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-900"
-                            ></textarea>
-                        </div>
+                        <textarea
+                            id="warningReasonInput"
+                            name="reason"
+                            rows="3"
+                            required
+                            placeholder="Tuliskan alasan pelanggaran pengguna..."
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-blue-50/20 text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-900 focus:border-blue-900 transition-all"
+                        ></textarea>
                     </div>
 
                     <div>
@@ -2057,60 +2046,11 @@
 
         const warningModal = document.getElementById('warningModal');
 
-        const warningReasonSelect = document.getElementById('warningReasonSelect');
-        const warningReasonFinal = document.getElementById('warningReasonFinal');
-        const warningCustomReasonWrapper = document.getElementById('warningCustomReasonWrapper');
-        const warningReasonCustomInput = document.getElementById('warningReasonCustomInput');
-        const warningFormEl = document.getElementById('warningForm');
-
-        function syncWarningReasonField() {
-            if (!warningReasonSelect || !warningReasonFinal) return;
-            const selected = warningReasonSelect.value;
-
-            if (selected === 'Lainnya') {
-                if (warningCustomReasonWrapper) warningCustomReasonWrapper.classList.remove('hidden');
-                if (warningReasonCustomInput) {
-                    warningReasonCustomInput.required = true;
-                    warningReasonFinal.value = warningReasonCustomInput.value.trim();
-                }
-            } else {
-                if (warningCustomReasonWrapper) warningCustomReasonWrapper.classList.add('hidden');
-                if (warningReasonCustomInput) {
-                    warningReasonCustomInput.required = false;
-                    warningReasonCustomInput.value = '';
-                }
-                warningReasonFinal.value = selected;
-            }
-        }
-
-        if (warningReasonSelect) {
-            warningReasonSelect.addEventListener('change', syncWarningReasonField);
-        }
-        if (warningReasonCustomInput) {
-            warningReasonCustomInput.addEventListener('input', syncWarningReasonField);
-        }
-        if (warningFormEl) {
-            warningFormEl.addEventListener('submit', function (e) {
-                syncWarningReasonField();
-                if (!warningReasonFinal || !warningReasonFinal.value.trim()) {
-                    e.preventDefault();
-                    if (warningReasonSelect && warningReasonSelect.value === 'Lainnya' && warningReasonCustomInput) {
-                        warningReasonCustomInput.focus();
-                    } else if (warningReasonSelect) {
-                        warningReasonSelect.focus();
-                    }
-                }
-            });
-        }
-
         function openWarningModal(btn) {
             if (!warningModal) return;
             document.getElementById('warningTargetUser').textContent = `${btn.dataset.userName} (${btn.dataset.userEmail})`;
             document.getElementById('warningForm').action = btn.dataset.warnUrl;
-            if (warningReasonSelect) warningReasonSelect.value = '';
-            if (warningReasonCustomInput) warningReasonCustomInput.value = '';
-            if (warningReasonFinal) warningReasonFinal.value = '';
-            if (warningCustomReasonWrapper) warningCustomReasonWrapper.classList.add('hidden');
+            document.getElementById('warningReasonInput').value = (btn.dataset.reportReason || '').trim();
             document.getElementById('warningSuspendDuration').value = 'none';
 
             const banner = document.getElementById('activeSuspendBanner');

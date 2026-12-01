@@ -79,6 +79,34 @@
                     ->where('is_read', false)
                     ->latest()
                     ->first();
+
+                $reportedSubjectLabel = null;
+                $reportedProductName = null;
+
+                if ($activeWarning) {
+                    $linkedReport = null;
+
+                    if (!empty($activeWarning->report_id)) {
+                        $linkedReport = \App\Models\Report::with('product')->find($activeWarning->report_id);
+                    }
+
+                    if (!$linkedReport) {
+                        $linkedReport = \App\Models\Report::with('product')
+                            ->where('reported_user_id', auth()->id())
+                            ->latest()
+                            ->first();
+                    }
+
+                    if ($linkedReport) {
+                        if ($linkedReport->target_type === 'product') {
+                            $reportedSubjectLabel = 'Barang';
+                            $reportedProductName = $linkedReport->product->nama_barang
+                                ?? ($activeWarning->product->nama_barang ?? 'Barang telah dihapus');
+                        } elseif ($linkedReport->target_type === 'user') {
+                            $reportedSubjectLabel = 'Akun ';
+                        }
+                    }
+                }
             @endphp
 
             @if($activeWarning)
@@ -97,6 +125,21 @@
                         </div>
 
                         <div class="p-6 space-y-4">
+                            @if($reportedSubjectLabel)
+                                <div class="p-3 rounded-xl bg-orange-50/50 border border-orange-200/80 text-xs text-gray-700 space-y-1">
+                                    <div>
+                                        <span class="font-bold text-gray-900">Yang Dilaporkan:</span>
+                                        <span>{{ $reportedSubjectLabel }}</span>
+                                    </div>
+                                    @if($reportedSubjectLabel === 'Barang' && !empty($reportedProductName))
+                                        <div>
+                                            <span class="font-bold text-gray-900">Nama Barang:</span>
+                                            <span class="font-semibold text-amber-900">{{ $reportedProductName }}</span>
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
+
                             <p class="text-xs text-gray-600">
                                 Akun Anda mendapatkan peringatan dari admin dengan alasan berikut:
                             </p>
@@ -177,6 +220,23 @@
                         }, 200);
                     }
                 });
+
+                // Angkat overlay modal di dalam <main> ke <body> agar bayangan penuh hingga ke atas layar
+                const mainEl = document.querySelector('main');
+                if (mainEl) {
+                    mainEl.querySelectorAll('div[class*="fixed"][class*="inset-0"]').forEach(function (overlayEl) {
+                        if (overlayEl.id === 'user-suspend-popup') return;
+                        document.body.appendChild(overlayEl);
+                        overlayEl.style.position = 'fixed';
+                        overlayEl.style.top = '0';
+                        overlayEl.style.right = '0';
+                        overlayEl.style.bottom = '0';
+                        overlayEl.style.left = '0';
+                        overlayEl.style.width = '100vw';
+                        overlayEl.style.height = '100vh';
+                        overlayEl.style.zIndex = '2147483640';
+                    });
+                }
             });
         </script>
 
