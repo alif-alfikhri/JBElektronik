@@ -2,121 +2,261 @@
 
 @section('title', 'Toko Saya - Jualin PCR')
 
+@push('styles')
+    <style>
+        @keyframes popIn { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+        .pop-in { animation: popIn .45s cubic-bezier(.22, 1, .36, 1) both; }
+        #shop-confirm.open #shop-confirm-box { opacity: 1; transform: none; }
+    </style>
+@endpush
+
 @section('content')
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-        <div>
-            <h1 class="text-2xl font-extrabold bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 bg-clip-text text-transparent">
-                Kelola Toko Saya
-            </h1>
-            <p class="text-sm text-gray-500 mt-0.5">Daftar barang elektronik yang sedang Anda iklankan di kampus.</p>
+@php
+    // Kelompok status: approved (disetujui/tersedia), pending, rejected, other (mis. terjual)
+    $groupOf = function ($status) {
+        if (in_array($status, ['approved', 'tersedia'], true)) return 'approved';
+        if ($status === 'pending') return 'pending';
+        if ($status === 'rejected') return 'rejected';
+        return 'other';
+    };
+    $counts = ['approved' => 0, 'pending' => 0, 'rejected' => 0, 'other' => 0];
+    foreach ($products as $p) { $counts[$groupOf($p->status)]++; }
+
+    $stats = [
+        ['key' => 'all', 'label' => 'Semua barang', 'count' => $products->count(), 'tone' => 'from-orange-500 to-amber-500'],
+        ['key' => 'approved', 'label' => 'Disetujui', 'count' => $counts['approved'], 'tone' => 'from-emerald-500 to-teal-500'],
+        ['key' => 'pending', 'label' => 'Menunggu', 'count' => $counts['pending'], 'tone' => 'from-amber-400 to-yellow-500'],
+        ['key' => 'rejected', 'label' => 'Ditolak', 'count' => $counts['rejected'], 'tone' => 'from-red-500 to-rose-500'],
+    ];
+@endphp
+
+<div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Banner -->
+    <section class="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 text-white px-6 py-7 sm:px-10 sm:py-9">
+        <div class="pointer-events-none absolute -right-16 -top-20 w-72 h-72 rounded-full bg-amber-200/40 blur-3xl"></div>
+        <div class="pointer-events-none absolute -left-10 -bottom-24 w-64 h-64 rounded-full bg-orange-700/30 blur-3xl"></div>
+        <div class="relative flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5">
+            <div>
+                <h1 class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">Kelola toko saya</h1>
+                <p class="text-sm text-orange-50/95 mt-1.5 max-w-md">Daftar barang elektronik yang sedang Anda iklankan di kampus.</p>
+            </div>
+            <a href="{{ route('mahasiswa.toko.create') }}"
+               class="self-start sm:self-auto inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-orange-600 text-sm font-bold shadow-xl shadow-orange-900/20 hover:-translate-y-0.5 hover:shadow-2xl transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"/></svg>
+                Tambah barang baru
+            </a>
         </div>
-        <a href="{{ route('mahasiswa.toko.create') }}" class="inline-flex items-center justify-center px-5 py-2.5 bg-gradient-to-r from-orange-400 via-orange-500 to-amber-600 hover:from-amber-400 hover:via-orange-500 hover:to-orange-600 text-white font-bold text-sm rounded-full shadow-md hover:shadow-lg hover:scale-105 transition-all duration-300 self-start sm:self-auto">
-            + Tambah Barang Baru
-        </a>
-    </div>
+    </section>
 
     @if(session('success'))
-        <div class="mb-5 p-4 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-2xl text-sm font-medium">
-            {{ session('success') }}
+        <div data-autodismiss class="flex items-start gap-3 p-4 bg-emerald-50 ring-1 ring-emerald-200 text-emerald-800 rounded-2xl text-sm font-medium transition-all duration-500">
+            <svg class="w-5 h-5 shrink-0 text-emerald-500 mt-px" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+            <span class="flex-1">{{ session('success') }}</span>
+            <button type="button" data-dismiss class="text-emerald-500 hover:text-emerald-700 cursor-pointer" aria-label="Tutup">&times;</button>
         </div>
     @endif
 
-    <div class="bg-white border border-orange-100/90 rounded-2xl overflow-hidden shadow-sm">
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-orange-100/80">
-                <thead class="bg-gradient-to-r from-orange-400 via-orange-500 to-amber-600 text-white">
-                    <tr>
-                        <th class="px-6 py-3.5 text-left text-xs font-bold uppercase tracking-wider">Barang</th>
-                        <th class="px-6 py-3.5 text-left text-xs font-bold uppercase tracking-wider">Kategori</th>
-                        <th class="px-6 py-3.5 text-left text-xs font-bold uppercase tracking-wider">Harga</th>
-                        <th class="px-6 py-3.5 text-left text-xs font-bold uppercase tracking-wider">Status</th>
-                        <th class="px-6 py-3.5 text-left text-xs font-bold uppercase tracking-wider">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-orange-50">
-                    @forelse($products as $product)
-                        <tr class="hover:bg-orange-50/40 transition-colors">
-                            <td class="px-6 py-4">
-                                <div class="flex items-start">
-                                    <div class="h-11 w-11 flex-shrink-0 bg-orange-50 border border-orange-100 rounded-xl overflow-hidden">
-                                        @if($product->foto)
-                                            <img src="{{ asset('storage/' . $product->foto) }}" alt="{{ $product->nama_barang }}" class="w-11 h-11 object-cover">
-                                        @endif
-                                    </div>
-                                    <div class="ml-4">
-                                        <div class="text-sm font-bold text-gray-900">{{ $product->nama_barang }}</div>
-                                        <div class="text-xs text-gray-500">{{ $product->titik_lokasi }}</div>
+    @if($products->isEmpty())
+        <div class="bg-white ring-1 ring-orange-100 rounded-[2rem] px-6 py-14 text-center shadow-sm">
+            <div class="w-20 h-20 mx-auto mb-5 rounded-3xl bg-gradient-to-br from-orange-400 via-orange-500 to-amber-500 text-white flex items-center justify-center shadow-lg shadow-orange-300/50 -rotate-3">
+                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 9l1.5-4.5A2 2 0 016.4 3h11.2a2 2 0 011.9 1.5L21 9M3 9h18M4 9v10a2 2 0 002 2h12a2 2 0 002-2V9M9 21v-6h6v6"/></svg>
+            </div>
+            <h2 class="font-display text-2xl font-extrabold text-stone-900">Belum ada barang yang Anda jual</h2>
+            <p class="text-sm text-stone-500 mt-1.5 mb-6">Mulai dengan menambahkan barang elektronik pertamamu.</p>
+            <a href="{{ route('mahasiswa.toko.create') }}" class="inline-block px-7 py-3 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-white text-sm font-bold shadow-lg shadow-orange-300/50 hover:-translate-y-0.5 transition-all">
+                + Tambah barang baru
+            </a>
+        </div>
+    @else
+        <!-- Statistik sekaligus filter -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" role="group" aria-label="Filter status">
+            @foreach($stats as $stat)
+                <button type="button" data-filter="{{ $stat['key'] }}"
+                    class="stat-tile pop-in text-left p-4 rounded-3xl bg-white ring-1 ring-orange-100 shadow-sm hover:-translate-y-1 hover:shadow-lg hover:shadow-orange-200/50 transition-all cursor-pointer"
+                    style="animation-delay: {{ $loop->index * 60 }}ms">
+                    <span class="block w-8 h-1.5 rounded-full bg-gradient-to-r {{ $stat['tone'] }}"></span>
+                    <span class="block font-display text-3xl font-extrabold text-stone-900 mt-3 tabular-nums">{{ $stat['count'] }}</span>
+                    <span class="block text-sm text-stone-500">{{ $stat['label'] }}</span>
+                </button>
+            @endforeach
+        </div>
 
-                                        @if($product->status === 'pending')
-                                            <div class="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 max-w-xs">
-                                                Menunggu konfirmasi Super Admin. Barang belum tampil di katalog.
-                                            </div>
-                                        @elseif($product->status === 'rejected')
-                                            <div class="mt-2 p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 max-w-xs space-y-1">
-                                                <p class="font-bold">Peringatan: Barang ini ditolak oleh Super Admin dan tidak tampil di katalog.</p>
-                                                @if($product->rejection_reason)
-                                                    <p>Alasan: {{ $product->rejection_reason }}</p>
-                                                @endif
-                                            </div>
-                                        @endif
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                                <span class="px-2.5 py-1 text-xs font-medium bg-orange-50 text-orange-700 rounded-full border border-orange-100">
-                                    {{ $product->category->nama_kategori ?? '-' }}
-                                </span>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-extrabold bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 bg-clip-text text-transparent">
-                                Rp {{ number_format($product->harga, 0, ',', '.') }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                @if(in_array($product->status, ['approved', 'tersedia']))
-                                    <span class="px-3 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800">
-                                        Disetujui
-                                    </span>
-                                @elseif($product->status === 'pending')
-                                    <span class="px-3 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800">
-                                        Menunggu Konfirmasi
-                                    </span>
-                                @elseif($product->status === 'rejected')
-                                    <span class="px-3 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">
-                                        Ditolak
-                                    </span>
-                                @else
-                                    <span class="px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">
-                                        {{ ucfirst($product->status) }}
-                                    </span>
+        <!-- Cari -->
+        <div class="relative">
+            <svg class="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-orange-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input id="shop-search" type="search" autocomplete="off" placeholder="Cari nama barang, kategori, atau lokasi"
+                class="w-full pl-12 pr-4 py-3 text-sm bg-white ring-1 ring-orange-200 rounded-full placeholder:text-stone-400 focus:outline-none focus:ring-4 focus:ring-orange-200 transition-all">
+        </div>
+
+        <!-- Daftar barang -->
+        <div id="shop-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            @foreach($products as $product)
+                @php
+                    $group = $groupOf($product->status);
+                    $catName = $product->category->nama_kategori ?? '-';
+                @endphp
+                <article class="shop-card pop-in group bg-white ring-1 ring-orange-100 rounded-3xl overflow-hidden shadow-sm hover:shadow-xl hover:shadow-orange-200/50 hover:ring-orange-300 transition-all duration-300 flex flex-col"
+                         style="animation-delay: {{ min($loop->index, 8) * 50 }}ms"
+                         data-group="{{ $group }}"
+                         data-search="{{ \Illuminate\Support\Str::lower($product->nama_barang . ' ' . $catName . ' ' . $product->titik_lokasi) }}">
+
+                    <div class="relative aspect-[16/10] bg-orange-50/60 overflow-hidden">
+                        @if($product->foto)
+                            <img src="{{ asset('storage/' . $product->foto) }}" alt="{{ $product->nama_barang }}" loading="lazy"
+                                 class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 {{ $group === 'rejected' ? 'grayscale-[.4]' : '' }}">
+                        @else
+                            <div class="w-full h-full flex items-center justify-center text-orange-300 text-xs font-semibold">Tanpa foto</div>
+                        @endif
+
+                        @if($group === 'approved')
+                            <span class="absolute top-3 left-3 px-3 py-1 text-[11px] font-bold rounded-full bg-emerald-500 text-white shadow-md">Disetujui</span>
+                        @elseif($group === 'pending')
+                            <span class="absolute top-3 left-3 px-3 py-1 text-[11px] font-bold rounded-full bg-amber-400 text-amber-950 shadow-md">Menunggu konfirmasi</span>
+                        @elseif($group === 'rejected')
+                            <span class="absolute top-3 left-3 px-3 py-1 text-[11px] font-bold rounded-full bg-red-500 text-white shadow-md">Ditolak</span>
+                        @else
+                            <span class="absolute top-3 left-3 px-3 py-1 text-[11px] font-bold rounded-full bg-stone-600 text-white shadow-md">{{ ucfirst($product->status) }}</span>
+                        @endif
+
+                        <span class="absolute top-3 right-3 px-2.5 py-1 text-[10px] font-bold bg-white/90 backdrop-blur text-orange-600 rounded-full shadow-sm max-w-[45%] truncate">{{ $catName }}</span>
+                    </div>
+
+                    <div class="p-5 flex-1 flex flex-col gap-3">
+                        <div class="min-w-0">
+                            <h2 class="text-base font-bold text-stone-900 line-clamp-2 leading-snug">{{ $product->nama_barang }}</h2>
+                            <p class="font-display text-xl font-extrabold text-orange-600 mt-1">Rp {{ number_format($product->harga, 0, ',', '.') }}</p>
+                            <p class="flex items-center gap-1.5 text-xs text-stone-500 mt-1.5 truncate">
+                                <svg class="w-3.5 h-3.5 text-amber-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                <span class="truncate">{{ $product->titik_lokasi }}</span>
+                            </p>
+                        </div>
+
+                        @if($group === 'pending')
+                            <div class="p-3 rounded-2xl bg-amber-50 ring-1 ring-amber-200 text-xs text-amber-800 leading-relaxed">
+                                Menunggu konfirmasi Super Admin. Barang belum tampil di katalog.
+                            </div>
+                        @elseif($group === 'rejected')
+                            <div class="p-3 rounded-2xl bg-red-50 ring-1 ring-red-200 text-xs text-red-800 space-y-1 leading-relaxed">
+                                <p class="font-bold">Peringatan: Barang ini ditolak oleh Super Admin dan tidak tampil di katalog.</p>
+                                @if($product->rejection_reason)
+                                    <p>Alasan: {{ $product->rejection_reason }}</p>
                                 @endif
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center gap-2">
-                                    <!-- Tombol Edit -->
-                                    <a href="{{ route('mahasiswa.toko.edit', $product->id) }}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-orange-50 text-orange-600 hover:bg-orange-100 border border-orange-200/80 transition-colors">
-                                        Edit
-                                    </a>
-                                    <!-- Tombol Hapus -->
-                                    <form action="{{ route('mahasiswa.toko.destroy', $product->id) }}" method="POST" class="inline-block m-0" onsubmit="return confirm('Yakin ingin menghapus barang ini?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-red-50 text-red-600 hover:bg-red-100 border border-red-200/80 transition-colors cursor-pointer">
-                                            Hapus
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="px-6 py-12 text-center text-sm text-gray-500">
-                                Belum ada barang yang Anda jual. Silakan klik tombol <strong class="text-orange-600">+ Tambah Barang Baru</strong> di atas.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                            </div>
+                        @endif
+
+                        <div class="mt-auto pt-3 border-t border-orange-100 flex items-center gap-2">
+                            <a href="{{ route('mahasiswa.toko.show', $product->id) }}" title="Lihat tampilan barang"
+                               class="px-3.5 py-2 rounded-full text-xs font-bold bg-stone-100 text-stone-600 hover:bg-stone-200 transition-colors">Lihat</a>
+                            <a href="{{ route('mahasiswa.toko.edit', $product->id) }}"
+                               class="flex-1 text-center px-4 py-2 rounded-full text-xs font-bold bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-md shadow-orange-300/40 hover:-translate-y-0.5 transition-all">Edit</a>
+
+                            <form action="{{ route('mahasiswa.toko.destroy', $product->id) }}" method="POST" class="shop-delete-form m-0" data-name="{{ $product->nama_barang }}">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="px-3.5 py-2 rounded-full text-xs font-bold bg-red-50 text-red-600 hover:bg-red-100 ring-1 ring-red-200/80 transition-colors cursor-pointer">Hapus</button>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+            @endforeach
+        </div>
+
+        <div id="shop-empty" class="hidden text-center py-12 bg-white ring-1 ring-orange-100 rounded-3xl">
+            <p class="font-display text-lg font-bold text-stone-800">Tidak ada barang yang cocok</p>
+            <p class="text-sm text-stone-500 mt-1">Ubah kata kunci atau pilih status lain.</p>
+        </div>
+    @endif
+</div>
+
+<!-- Konfirmasi hapus -->
+<div id="shop-confirm" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="shop-confirm-title">
+    <div id="shop-confirm-box" class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center opacity-0 translate-y-3 transition-all duration-300">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-red-50 text-red-500 flex items-center justify-center">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+        </div>
+        <h3 id="shop-confirm-title" class="font-display text-xl font-extrabold text-stone-900 mt-4">Yakin ingin menghapus barang ini?</h3>
+        <p id="shop-confirm-name" class="text-sm text-stone-500 mt-1.5 truncate"></p>
+        <div class="flex gap-2.5 mt-6">
+            <button type="button" id="shop-confirm-cancel" class="flex-1 px-4 py-2.5 rounded-full ring-1 ring-stone-200 text-stone-600 hover:bg-stone-50 text-sm font-bold transition-colors cursor-pointer">Batal</button>
+            <button type="button" id="shop-confirm-ok" class="flex-1 px-4 py-2.5 rounded-full bg-gradient-to-r from-red-600 to-rose-500 hover:from-red-700 hover:to-rose-600 text-white text-sm font-bold shadow-md shadow-red-300/50 transition-all cursor-pointer">Ya, hapus</button>
         </div>
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Pesan sukses menghilang sendiri
+        document.querySelectorAll('[data-autodismiss]').forEach(function (el) {
+            const close = () => { el.style.opacity = '0'; el.style.transform = 'translateY(-6px)'; setTimeout(() => el.remove(), 500); };
+            el.querySelector('[data-dismiss]')?.addEventListener('click', close);
+            setTimeout(close, 5000);
+        });
+
+        // Filter status (kartu statistik) + pencarian
+        const cards = Array.from(document.querySelectorAll('.shop-card'));
+        const tiles = Array.from(document.querySelectorAll('.stat-tile'));
+        const search = document.getElementById('shop-search');
+        const emptyEl = document.getElementById('shop-empty');
+        let active = 'all';
+
+        function paintTiles() {
+            tiles.forEach(function (t) {
+                const on = t.dataset.filter === active;
+                t.setAttribute('aria-pressed', on);
+                t.classList.toggle('ring-2', on);
+                t.classList.toggle('ring-orange-500', on);
+                t.classList.toggle('ring-1', !on);
+                t.classList.toggle('ring-orange-100', !on);
+            });
+        }
+
+        function apply() {
+            const q = (search?.value || '').trim().toLowerCase();
+            let shown = 0;
+            cards.forEach(function (c) {
+                const ok = (active === 'all' || c.dataset.group === active) && (!q || c.dataset.search.indexOf(q) !== -1);
+                c.classList.toggle('hidden', !ok);
+                if (ok) shown++;
+            });
+            emptyEl?.classList.toggle('hidden', shown !== 0);
+            paintTiles();
+        }
+
+        tiles.forEach(t => t.addEventListener('click', function () {
+            active = (active === t.dataset.filter && active !== 'all') ? 'all' : t.dataset.filter;
+            apply();
+        }));
+        search?.addEventListener('input', apply);
+        apply();
+
+        // Konfirmasi hapus dengan dialog sendiri
+        const modal = document.getElementById('shop-confirm');
+        const nameEl = document.getElementById('shop-confirm-name');
+        let pending = null;
+
+        function openConfirm(form) {
+            pending = form;
+            nameEl.textContent = form.dataset.name || '';
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => modal.classList.add('open'));
+            document.getElementById('shop-confirm-cancel').focus();
+        }
+        function closeConfirm() {
+            modal.classList.remove('open');
+            setTimeout(() => modal.classList.add('hidden'), 250);
+            pending = null;
+        }
+
+        document.querySelectorAll('.shop-delete-form').forEach(f => f.addEventListener('submit', function (e) { e.preventDefault(); openConfirm(f); }));
+        document.getElementById('shop-confirm-cancel')?.addEventListener('click', closeConfirm);
+        document.getElementById('shop-confirm-ok')?.addEventListener('click', function () {
+            if (pending) { const f = pending; this.disabled = true; this.textContent = 'Menghapus...'; f.submit(); }
+        });
+        modal?.addEventListener('click', e => { if (e.target === modal) closeConfirm(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) closeConfirm(); });
+    });
+</script>
+@endpush

@@ -74,62 +74,62 @@
             class="admin-tab-panel space-y-5"
         >
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="bg-white rounded-2xl border-2 border-blue-950 p-5 shadow-sm">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Menunggu Konfirmasi</p>
-                    <p class="mt-2 text-3xl font-extrabold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 bg-clip-text text-transparent">
+                <div class="bg-white rounded-3xl border border-slate-200 ring-1 ring-blue-950/5 p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-950/10">
+                    <p class="text-sm font-semibold text-slate-500">Menunggu Konfirmasi</p>
+                    <p class="mt-2 font-display text-4xl font-extrabold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 bg-clip-text text-transparent">
                         {{ $pendingProducts->count() }}
                     </p>
                     <p class="mt-1 text-xs text-slate-500">Barang berstatus pending</p>
                 </div>
 
-                <div class="bg-white rounded-2xl border-2 border-blue-950 p-5 shadow-sm">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Barang Disetujui</p>
-                    <p class="mt-2 text-3xl font-bold text-emerald-600">
+                <div class="bg-white rounded-3xl border border-slate-200 ring-1 ring-blue-950/5 p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-950/10">
+                    <p class="text-sm font-semibold text-slate-500">Barang Disetujui</p>
+                    <p class="mt-2 font-display text-4xl font-bold text-emerald-600">
                         {{ $approvedProducts->count() }}
                     </p>
                     <p class="mt-1 text-xs text-slate-500">Akumulasi barang pernah disetujui</p>
                 </div>
 
-                <div class="bg-white rounded-2xl border-2 border-blue-950 p-5 shadow-sm">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Barang Ditolak</p>
-                    <p class="mt-2 text-3xl font-bold text-red-600">
+                <div class="bg-white rounded-3xl border border-slate-200 ring-1 ring-blue-950/5 p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-950/10">
+                    <p class="text-sm font-semibold text-slate-500">Barang Ditolak</p>
+                    <p class="mt-2 font-display text-4xl font-bold text-red-600">
                         {{ $rejectedProducts->count() }}
                     </p>
                     <p class="mt-1 text-xs text-slate-500">Akumulasi barang pernah ditolak</p>
                 </div>
 
-                <div class="bg-white rounded-2xl border-2 border-blue-950 p-5 shadow-sm">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Laporan Masuk</p>
-                    <p class="mt-2 text-3xl font-extrabold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 bg-clip-text text-transparent">
+                <div class="bg-white rounded-3xl border border-slate-200 ring-1 ring-blue-950/5 p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-950/10">
+                    <p class="text-sm font-semibold text-slate-500">Laporan Masuk</p>
+                    <p class="mt-2 font-display text-4xl font-extrabold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 bg-clip-text text-transparent">
                         {{ $pendingReportsCount }}
                     </p>
                     <p class="mt-1 text-xs text-slate-500">Menunggu tinjauan ({{ $reportsList->count() }} total)</p>
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl border-2 border-blue-950 px-5 py-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="bg-white rounded-3xl border border-slate-200 ring-1 ring-blue-950/5 px-5 py-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
                     <h2 class="text-sm font-bold text-slate-900">Grafik Akumulasi Pertumbuhan</h2>
                     <p class="text-xs text-slate-500">Filter rentang waktu akumulasi barang dan pengguna.</p>
                 </div>
                 <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-gradient-to-r from-slate-100 via-blue-50/70 to-slate-100 border border-slate-200 self-start sm:self-auto" role="group" aria-label="Filter rentang waktu line chart">
-                    <button type="button" data-chart-range="day" class="chart-range-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-blue-950 transition-all cursor-pointer">
+                    <button type="button" data-chart-range="day" class="chart-range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:text-blue-950 transition-all cursor-pointer">
                         Sehari
                     </button>
-                    <button type="button" data-chart-range="week" class="chart-range-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white hover:text-white shadow-2xs transition-all cursor-pointer">
+                    <button type="button" data-chart-range="week" class="chart-range-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white hover:text-white shadow-2xs transition-all cursor-pointer">
                         Seminggu
                     </button>
-                    <button type="button" data-chart-range="month" class="chart-range-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-blue-950 transition-all cursor-pointer">
+                    <button type="button" data-chart-range="month" class="chart-range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:text-blue-950 transition-all cursor-pointer">
                         Sebulan
                     </button>
-                    <button type="button" data-chart-range="year" class="chart-range-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-blue-950 transition-all cursor-pointer">
+                    <button type="button" data-chart-range="year" class="chart-range-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:text-blue-950 transition-all cursor-pointer">
                         Setahun
                     </button>
                 </div>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div class="bg-white rounded-2xl border-2 border-blue-950 p-5 shadow-sm">
+                <div class="bg-white rounded-3xl border border-slate-200 ring-1 ring-blue-950/5 p-5 shadow-sm">
                     <div class="flex items-start justify-between gap-2 mb-4">
                         <div>
                             <h3 class="text-base font-bold text-slate-900">Akumulasi Barang</h3>
@@ -151,7 +151,7 @@
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl border-2 border-blue-950 p-5 shadow-sm">
+                <div class="bg-white rounded-3xl border border-slate-200 ring-1 ring-blue-950/5 p-5 shadow-sm">
                     <div class="flex items-start justify-between gap-2 mb-4">
                         <div>
                             <h3 class="text-base font-bold text-slate-900">Akumulasi Pengguna</h3>
@@ -174,7 +174,7 @@
             id="moderasi-barang"
             data-admin-panel="moderasi"
             data-admin-panel-index="1"
-            class="admin-tab-panel hidden bg-white rounded-2xl border-2 border-blue-950 shadow-sm overflow-hidden"
+            class="admin-tab-panel hidden bg-white rounded-3xl border border-slate-200 ring-1 ring-blue-950/5 shadow-sm overflow-hidden"
         >
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-gradient-to-r from-slate-50 via-blue-50/60 to-slate-50">
                 <div>
@@ -188,7 +188,7 @@
 
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200 text-sm">
-                    <thead class="bg-slate-50 text-slate-600 uppercase text-xs">
+                    <thead class="bg-slate-50/80 text-slate-500 text-xs">
                         <tr>
                             <th class="px-6 py-3 text-left font-semibold">Barang</th>
                             <th class="px-6 py-3 text-left font-semibold">ID User</th>
@@ -201,13 +201,13 @@
                             @php
                                 $sellerCode = $product->user->code ?? ($product->user_id ? 'US-' . $product->user_id : '-');
                             @endphp
-                            <tr class="hover:bg-blue-50/30 transition-colors">
+                            <tr class="hover:bg-blue-50/50 transition-colors">
                                 <td class="px-6 py-4">
                                     <div class="flex items-center gap-3">
                                         @if($product->foto)
-                                            <img src="{{ asset('storage/' . $product->foto) }}" alt="{{ $product->nama_barang }}" class="h-12 w-12 rounded-lg object-cover border border-slate-200 flex-shrink-0">
+                                            <img src="{{ asset('storage/' . $product->foto) }}" alt="{{ $product->nama_barang }}" class="h-12 w-12 rounded-xl object-cover border border-slate-200 flex-shrink-0">
                                         @else
-                                            <div class="h-12 w-12 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] text-slate-400 flex-shrink-0">
+                                            <div class="h-12 w-12 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] text-slate-400 flex-shrink-0">
                                                 No Img
                                             </div>
                                         @endif
@@ -218,7 +218,7 @@
                                     </div>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-950 border border-blue-200">
+                                    <span class="px-2.5 py-1 rounded-xl text-xs font-bold bg-blue-50 text-blue-950 border border-blue-200">
                                         {{ $sellerCode }}
                                     </span>
                                 </td>
@@ -244,7 +244,7 @@
                                         data-video="{{ ($product->video_review && $product->video_review !== '-') ? asset('storage/' . $product->video_review) : '' }}"
                                         data-approve-url="{{ route('admin.products.approve', $product->id) }}"
                                         data-reject-url="{{ route('admin.products.reject', $product->id) }}"
-                                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 hover:from-blue-950 hover:to-blue-800 text-white text-xs font-semibold shadow-sm transition-all cursor-pointer"
+                                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 hover:from-blue-950 hover:to-blue-800 text-white text-xs font-semibold shadow-sm transition-all cursor-pointer"
                                     >
                                         Detail
                                     </button>
@@ -267,7 +267,7 @@
             id="daftar-pengguna"
             data-admin-panel="pengguna"
             data-admin-panel-index="2"
-            class="admin-tab-panel hidden bg-white rounded-2xl border-2 border-blue-950 shadow-sm overflow-hidden"
+            class="admin-tab-panel hidden bg-white rounded-3xl border border-slate-200 ring-1 ring-blue-950/5 shadow-sm overflow-hidden"
         >
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-gradient-to-r from-slate-50 via-blue-50/60 to-slate-50">
                 <div>
@@ -322,7 +322,7 @@
 
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200 text-sm">
-                    <thead class="bg-slate-50 text-slate-600 uppercase text-xs">
+                    <thead class="bg-slate-50/80 text-slate-500 text-xs">
                         <tr>
                             <th class="px-5 py-3 text-left font-semibold">ID User</th>
                             <th class="px-5 py-3 text-left font-semibold">Nama</th>
@@ -353,7 +353,7 @@
                                 $joinedTimestamp = $joinedDt ? $joinedDt->timestamp : 0;
                             @endphp
                             <tr
-                                class="user-data-row hover:bg-blue-50/30 transition-colors"
+                                class="user-data-row hover:bg-blue-50/50 transition-colors"
                                 data-code="{{ mb_strtolower($userCode) }}"
                                 data-id-num="{{ (int) $user->id }}"
                                 data-name="{{ mb_strtolower($user->name ?? '') }}"
@@ -362,7 +362,7 @@
                                 data-joined="{{ $joinedTimestamp }}"
                             >
                                 <td class="px-5 py-3.5 whitespace-nowrap">
-                                    <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-950 border border-blue-200">
+                                    <span class="px-2.5 py-0.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-950 border border-blue-200">
                                         {{ $userCode }}
                                     </span>
                                 </td>
@@ -399,7 +399,7 @@
                                             data-unsuspend-url="{{ route('admin.users.unsuspend', $user->id) }}"
                                             title="{{ $isUserSuspended ? 'Peringatan / Kelola Suspend' : 'Beri Peringatan / Suspend' }}"
                                             aria-label="Beri Peringatan Pelanggaran"
-                                            class="p-2 rounded-lg {{ $isUserSuspended ? 'text-red-700 bg-red-50 hover:bg-red-100 border-red-300' : 'text-blue-950 hover:bg-blue-50 border-slate-300' }} border transition-colors cursor-pointer"
+                                            class="p-2 rounded-xl {{ $isUserSuspended ? 'text-red-700 bg-red-50 hover:bg-red-100 border-red-300' : 'text-blue-950 hover:bg-blue-50 border-slate-300' }} border transition-colors cursor-pointer"
                                         >
                                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
                                                 <path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" />
@@ -414,7 +414,7 @@
                                             data-message-url="{{ route('admin.users.message', $user->id) }}"
                                             title="Kirim Pesan Admin"
                                             aria-label="Kirim Pesan Admin"
-                                            class="p-2 rounded-lg text-blue-950 hover:bg-blue-50 border border-slate-300 transition-colors cursor-pointer"
+                                            class="p-2 rounded-xl text-blue-950 hover:bg-blue-50 border border-slate-300 transition-colors cursor-pointer"
                                         >
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
@@ -449,7 +449,7 @@
                     <button
                         type="button"
                         id="usersPrevPageBtn"
-                        class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-blue-50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                        class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-blue-50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
                     >
                         &larr; Sebelumnya
                     </button>
@@ -459,7 +459,7 @@
                     <button
                         type="button"
                         id="usersNextPageBtn"
-                        class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-blue-50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                        class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-blue-50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
                     >
                         Selanjutnya &rarr;
                     </button>
@@ -472,7 +472,7 @@
             id="daftar-barang"
             data-admin-panel="barang"
             data-admin-panel-index="3"
-            class="admin-tab-panel hidden bg-white rounded-2xl border-2 border-blue-950 shadow-sm overflow-hidden"
+            class="admin-tab-panel hidden bg-white rounded-3xl border border-slate-200 ring-1 ring-blue-950/5 shadow-sm overflow-hidden"
         >
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-gradient-to-r from-slate-50 via-blue-50/60 to-slate-50">
                 <div>
@@ -564,7 +564,7 @@
 
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200 text-sm">
-                    <thead class="bg-slate-50 text-slate-600 uppercase text-xs">
+                    <thead class="bg-slate-50/80 text-slate-500 text-xs">
                         <tr>
                             <th class="px-5 py-3 text-left font-semibold">ID Product</th>
                             <th class="px-5 py-3 text-left font-semibold">Nama Produk</th>
@@ -591,7 +591,7 @@
                                     : ($product->status ?? '');
                             @endphp
                             <tr
-                                class="product-data-row hover:bg-blue-50/30 transition-colors"
+                                class="product-data-row hover:bg-blue-50/50 transition-colors"
                                 data-code="{{ mb_strtolower($productCode) }}"
                                 data-id-num="{{ (int) $product->id }}"
                                 data-product-name="{{ mb_strtolower($product->nama_barang ?? '') }}"
@@ -601,7 +601,7 @@
                                 data-uploaded-at="{{ $uploadTimestamp }}"
                             >
                                 <td class="px-5 py-3.5 whitespace-nowrap">
-                                    <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-950 border border-blue-200">
+                                    <span class="px-2.5 py-0.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-950 border border-blue-200">
                                         {{ $productCode }}
                                     </span>
                                 </td>
@@ -656,7 +656,7 @@
                     <button
                         type="button"
                         id="productsPrevPageBtn"
-                        class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-blue-50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                        class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-blue-50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
                     >
                         &larr; Sebelumnya
                     </button>
@@ -666,7 +666,7 @@
                     <button
                         type="button"
                         id="productsNextPageBtn"
-                        class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-blue-50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                        class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-blue-50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
                     >
                         Selanjutnya &rarr;
                     </button>
@@ -679,7 +679,7 @@
             id="laporan-masuk"
             data-admin-panel="laporan"
             data-admin-panel-index="4"
-            class="admin-tab-panel hidden bg-white rounded-2xl border-2 border-blue-950 shadow-sm overflow-hidden"
+            class="admin-tab-panel hidden bg-white rounded-3xl border border-slate-200 ring-1 ring-blue-950/5 shadow-sm overflow-hidden"
         >
             <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-gradient-to-r from-slate-50 via-blue-50/60 to-slate-50">
                 <div>
@@ -744,7 +744,7 @@
 
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200 text-sm">
-                    <thead class="bg-slate-50 text-slate-600 uppercase text-xs">
+                    <thead class="bg-slate-50/80 text-slate-500 text-xs">
                         <tr>
                             <th class="px-5 py-3 text-left font-semibold">Target Laporan</th>
                             <th class="px-5 py-3 text-left font-semibold">Pelapor</th>
@@ -779,7 +779,7 @@
                                 );
                             @endphp
                             <tr
-                                class="report-data-row hover:bg-blue-50/30 transition-colors"
+                                class="report-data-row hover:bg-blue-50/50 transition-colors"
                                 data-report-target="{{ $report->target_type }}"
                                 data-report-status="{{ $report->status }}"
                             >
@@ -815,7 +815,7 @@
                                 <td class="px-5 py-3.5 align-top max-w-xs">
                                     <div class="font-semibold text-slate-800">{{ $report->reason_option }}</div>
                                     @if(!empty($report->custom_reason))
-                                        <p class="text-xs text-slate-600 mt-1 bg-slate-50 border border-slate-200 rounded-lg p-2 whitespace-pre-line">
+                                        <p class="text-xs text-slate-600 mt-1 bg-slate-50 border border-slate-200 rounded-xl p-2 whitespace-pre-line">
                                             {{ $report->custom_reason }}
                                         </p>
                                     @endif
@@ -848,7 +848,7 @@
                                                 data-unsuspend-url="{{ route('admin.users.unsuspend', $reportedUser->id) }}"
                                                 title="{{ $isReportedSuspended ? 'Peringatan / Kelola Suspend' : 'Beri Peringatan / Suspend' }}"
                                                 aria-label="Beri Peringatan Pelanggaran"
-                                                class="p-2 rounded-lg {{ $isReportedSuspended ? 'text-red-700 bg-red-50 hover:bg-red-100 border-red-300' : 'text-blue-950 hover:bg-blue-50 border-slate-300' }} border transition-colors cursor-pointer"
+                                                class="p-2 rounded-xl {{ $isReportedSuspended ? 'text-red-700 bg-red-50 hover:bg-red-100 border-red-300' : 'text-blue-950 hover:bg-blue-50 border-slate-300' }} border transition-colors cursor-pointer"
                                             >
                                                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
                                                     <path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" />
@@ -862,7 +862,7 @@
                                                 @method('PATCH')
                                                 <button
                                                     type="submit"
-                                                    class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 hover:from-blue-950 hover:to-blue-800 text-white hover:text-white text-xs font-semibold shadow-2xs transition-all cursor-pointer"
+                                                    class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 hover:from-blue-950 hover:to-blue-800 text-white hover:text-white text-xs font-semibold shadow-2xs transition-all cursor-pointer"
                                                 >
                                                     Tandai Selesai
                                                 </button>
@@ -898,13 +898,13 @@
 @push('modals')
     {{-- POP-UP MODAL DETAIL & MODERASI BARANG --}}
     <div id="moderasiModal" style="display: none;" class="hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border-2 border-blue-950">
+        <div class="bg-white rounded-3xl shadow-2xl shadow-blue-950/20 max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-slate-200">
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
                 <div>
                     <span class="text-[11px] font-bold uppercase tracking-wider text-blue-900">Moderasi Produk</span>
                     <h3 id="modalNamaBarang" class="text-lg font-bold text-slate-900">Detail Barang</h3>
                 </div>
-                <button type="button" onclick="closeModerasiModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+                <button type="button" onclick="closeModerasiModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
@@ -973,7 +973,7 @@
                             rows="2"
                             required
                             placeholder="Contoh: Barang termasuk kategori terlarang di lingkungan kampus (vape/rokok elektrik)..."
-                            class="w-full px-3 py-2 rounded-lg border border-red-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500"
+                            class="w-full px-3 py-2 rounded-xl border border-red-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500"
                         ></textarea>
                         <button type="submit" class="w-full py-2 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold transition-colors cursor-pointer">
                             Tolak Barang
@@ -986,7 +986,7 @@
 
     {{-- POP-UP MODAL PERINGATAN PELANGGARAN & SUSPEND PENGGUNA --}}
     <div id="warningModal" style="display: none;" class="hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border-2 border-blue-950 overflow-hidden">
+        <div class="bg-white rounded-3xl shadow-2xl shadow-blue-950/20 max-w-md w-full border border-slate-200 overflow-hidden">
             <div class="px-6 py-4 bg-gradient-to-r from-slate-50 via-blue-50/60 to-slate-50 border-b border-slate-200 flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
                     <svg class="w-5 h-5 text-blue-950 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
@@ -997,7 +997,7 @@
                         <p id="warningTargetUser" class="text-xs text-slate-600">-</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeWarningModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+                <button type="button" onclick="closeWarningModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -1013,7 +1013,7 @@
                     <button
                         type="button"
                         id="btnUnsuspendUser"
-                        class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold shrink-0 cursor-pointer transition-colors"
+                        class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shrink-0 cursor-pointer transition-colors"
                     >
                         Batalkan Suspend
                     </button>
@@ -1066,13 +1066,13 @@
 
     {{-- POP-UP MODAL KIRIM PESAN ADMIN --}}
     <div id="adminMessageModal" style="display: none;" class="hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border-2 border-blue-950 overflow-hidden">
+        <div class="bg-white rounded-3xl shadow-2xl shadow-blue-950/20 max-w-md w-full border border-slate-200 overflow-hidden">
             <div class="px-6 py-4 bg-gradient-to-r from-slate-50 via-blue-50/60 to-slate-50 border-b border-slate-200 flex items-center justify-between">
                 <div>
                     <h3 class="text-base font-bold text-slate-900">Kirim Pesan Resmi Admin</h3>
                     <p id="messageTargetUser" class="text-xs text-slate-600">-</p>
                 </div>
-                <button type="button" onclick="closeAdminMessageModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+                <button type="button" onclick="closeAdminMessageModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -1632,8 +1632,8 @@
                             btn.type = 'button';
                             btn.textContent = String(page);
                             btn.className = page === currentPage
-                                ? 'w-8 h-8 rounded-lg bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white hover:text-white text-xs font-bold shadow-2xs cursor-pointer'
-                                : 'w-8 h-8 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-blue-50 text-xs font-semibold cursor-pointer';
+                                ? 'w-8 h-8 rounded-xl bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white hover:text-white text-xs font-bold shadow-2xs cursor-pointer'
+                                : 'w-8 h-8 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-blue-50 text-xs font-semibold cursor-pointer';
                             btn.addEventListener('click', () => {
                                 currentPage = page;
                                 renderUsersTable();
@@ -1830,8 +1830,8 @@
                             btn.type = 'button';
                             btn.textContent = String(page);
                             btn.className = page === currentPage
-                                ? 'w-8 h-8 rounded-lg bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white hover:text-white text-xs font-bold shadow-2xs cursor-pointer'
-                                : 'w-8 h-8 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-blue-50 text-xs font-semibold cursor-pointer';
+                                ? 'w-8 h-8 rounded-xl bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white hover:text-white text-xs font-bold shadow-2xs cursor-pointer'
+                                : 'w-8 h-8 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-blue-50 text-xs font-semibold cursor-pointer';
                             btn.addEventListener('click', () => {
                                 currentPage = page;
                                 renderProductsTable();
@@ -2126,4 +2126,23 @@
             }
         });
     </script>
+<script>
+    // Animasi hitung naik pada angka ringkasan (hanya visual)
+    (function () {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        document.querySelectorAll('#ringkasan p.text-4xl').forEach(function (el) {
+            var target = parseInt(el.textContent.replace(/\D/g, ''), 10);
+            if (isNaN(target) || target === 0) return;
+            var start = null, dur = 700;
+            el.textContent = '0';
+            function step(ts) {
+                if (start === null) start = ts;
+                var p = Math.min((ts - start) / dur, 1);
+                el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+                if (p < 1) requestAnimationFrame(step); else el.textContent = target;
+            }
+            requestAnimationFrame(step);
+        });
+    })();
+</script>
 @endpush

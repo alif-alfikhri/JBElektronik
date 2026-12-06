@@ -1,130 +1,84 @@
-<header class="sticky top-0 z-50 bg-transparent py-3 transition-all duration-300">
-    <div class="container mx-auto px-4 sm:px-6">
-        <div class="flex items-center justify-center gap-2 sm:gap-2.5">
+@php
+    $pendingReportsHeaderCount = isset($reports)
+        ? $reports->where('status', 'pending')->count()
+        : \App\Models\Report::where('status', 'pending')->count();
 
-            <!-- 1. Lingkaran Logo Gradasi Navy Rapat di Sebelah Kiri Kapsul -->
+    $adminTabs = [
+        ['key' => 'ringkasan', 'index' => 0, 'hash' => '#ringkasan', 'label' => 'Ringkasan', 'title' => 'Ringkasan',
+         'icon' => 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z'],
+        ['key' => 'moderasi', 'index' => 1, 'hash' => '#moderasi-barang', 'label' => 'Moderasi', 'title' => 'Moderasi Barang',
+         'icon' => 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z'],
+        ['key' => 'pengguna', 'index' => 2, 'hash' => '#daftar-pengguna', 'label' => 'Pengguna', 'title' => 'Daftar Pengguna',
+         'icon' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z'],
+        ['key' => 'barang', 'index' => 3, 'hash' => '#daftar-barang', 'label' => 'Daftar Barang', 'title' => 'Daftar Barang',
+         'icon' => 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'],
+        ['key' => 'laporan', 'index' => 4, 'hash' => '#laporan-masuk', 'label' => 'Laporan', 'title' => 'Laporan Barang & Pengguna',
+         'icon' => 'M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9'],
+    ];
+@endphp
+
+<header id="admin-header" class="sticky top-0 z-50 py-3">
+    <div class="container mx-auto px-3 sm:px-6">
+        <div id="admin-header-pill" class="max-w-5xl mx-auto flex items-center gap-2 sm:gap-3 rounded-full bg-white/85 backdrop-blur-xl ring-1 ring-blue-950/10 shadow-lg shadow-blue-950/10 pl-1.5 pr-2 sm:pr-3 py-1.5 transition-shadow duration-300">
+
+            <!-- Logo -->
             <a
                 href="{{ route('admin.dashboard') }}#ringkasan"
                 data-admin-tab-trigger="ringkasan"
                 data-admin-tab-index="0"
                 title="Ringkasan Dashboard Admin"
                 aria-label="Ringkasan Dashboard Admin"
-                class="w-12 h-12 rounded-full bg-gradient-to-br from-slate-900 via-blue-950 to-blue-900 hover:from-blue-950 hover:to-blue-800 ring-2 ring-blue-950/25 flex items-center justify-center flex-shrink-0 shadow-md transition-all overflow-hidden"
+                class="group w-11 h-11 rounded-full bg-gradient-to-br from-slate-900 via-blue-950 to-blue-900 hover:from-blue-950 hover:to-blue-800 flex items-center justify-center shrink-0 shadow-md transition-all overflow-hidden"
             >
-                <img src="{{ asset('images/logosaja.png') }}" alt="Logo Jualin" class="w-7 h-7 object-contain">
+                <img src="{{ asset('images/logosaja.png') }}" alt="Logo Jualin" class="w-6 h-6 object-contain transition-transform duration-500 group-hover:rotate-12 group-hover:scale-110">
             </a>
 
-            <!-- 2. Wadah Kapsul Putih dengan Border Navy -->
-            <div class="flex-1 max-w-5xl bg-white text-slate-900 rounded-full border-2 border-blue-950 shadow-md px-3 sm:px-5 py-2 flex items-center justify-between gap-2 sm:gap-4">
-
-                <!-- Menu Navigasi Berbasis Ikon & Kapsul Aktif Gradasi Navy -->
-                <nav id="admin-header-nav" class="flex items-center gap-1 sm:gap-2 overflow-x-auto" role="navigation" aria-label="Navigasi Admin">
-                    <!-- Menu 0: Ringkasan -->
+            <!-- Navigasi tab (kelas & atribut data dipakai skrip dashboard) -->
+            <nav id="admin-header-nav" class="flex flex-1 items-center gap-1 sm:gap-1.5 overflow-x-auto" role="navigation" aria-label="Navigasi Admin" style="scrollbar-width:none">
+                @foreach($adminTabs as $tab)
                     <a
-                        href="{{ route('admin.dashboard') }}#ringkasan"
-                        data-admin-tab-trigger="ringkasan"
-                        data-admin-tab-index="0"
-                        title="Ringkasan"
-                        aria-label="Ringkasan"
-                        class="admin-nav-btn inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white shadow-xs"
+                        href="{{ route('admin.dashboard') }}{{ $tab['hash'] }}"
+                        data-admin-tab-trigger="{{ $tab['key'] }}"
+                        data-admin-tab-index="{{ $tab['index'] }}"
+                        title="{{ $tab['title'] }} (tekan {{ $tab['index'] + 1 }})"
+                        aria-label="{{ $tab['title'] }}"
+                        class="admin-nav-btn inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm whitespace-nowrap transition-all duration-300 {{ $loop->first ? 'bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white font-semibold shadow-xs' : 'text-slate-900 font-medium hover:bg-blue-50/80 hover:text-blue-950' }}"
                     >
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $tab['icon'] }}" />
                         </svg>
-                        <span class="hidden sm:inline">Ringkasan</span>
-                    </a>
+                        <span class="hidden sm:inline">{{ $tab['label'] }}</span>
 
-                    <!-- Menu 1: Moderasi -->
-                    <a
-                        href="{{ route('admin.dashboard') }}#moderasi-barang"
-                        data-admin-tab-trigger="moderasi"
-                        data-admin-tab-index="1"
-                        title="Moderasi Barang"
-                        aria-label="Moderasi Barang"
-                        class="admin-nav-btn inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-all text-slate-900 hover:bg-blue-50/80 hover:text-blue-950"
-                    >
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                        </svg>
-                        <span class="hidden sm:inline">Moderasi</span>
-                    </a>
-
-                    <!-- Menu 2: Pengguna -->
-                    <a
-                        href="{{ route('admin.dashboard') }}#daftar-pengguna"
-                        data-admin-tab-trigger="pengguna"
-                        data-admin-tab-index="2"
-                        title="Daftar Pengguna"
-                        aria-label="Daftar Pengguna"
-                        class="admin-nav-btn inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-all text-slate-900 hover:bg-blue-50/80 hover:text-blue-950"
-                    >
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        <span class="hidden sm:inline">Pengguna</span>
-                    </a>
-
-                    <!-- Menu 3: Daftar Barang -->
-                    <a
-                        href="{{ route('admin.dashboard') }}#daftar-barang"
-                        data-admin-tab-trigger="barang"
-                        data-admin-tab-index="3"
-                        title="Daftar Barang"
-                        aria-label="Daftar Barang"
-                        class="admin-nav-btn inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-all text-slate-900 hover:bg-blue-50/80 hover:text-blue-950"
-                    >
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                        </svg>
-                        <span class="hidden sm:inline">Daftar Barang</span>
-                    </a>
-
-                    <!-- Menu 4: Laporan Masuk -->
-                    @php
-                        $pendingReportsHeaderCount = isset($reports)
-                            ? $reports->where('status', 'pending')->count()
-                            : \App\Models\Report::where('status', 'pending')->count();
-                    @endphp
-                    <a
-                        href="{{ route('admin.dashboard') }}#laporan-masuk"
-                        data-admin-tab-trigger="laporan"
-                        data-admin-tab-index="4"
-                        title="Laporan Barang & Pengguna"
-                        aria-label="Laporan Barang & Pengguna"
-                        class="admin-nav-btn inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-all text-slate-900 hover:bg-blue-50/80 hover:text-blue-950"
-                    >
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" />
-                        </svg>
-                        <span class="hidden sm:inline">Laporan</span>
-                        @if($pendingReportsHeaderCount > 0)
-                            <span class="admin-badge-count px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white">
+                        @if($tab['key'] === 'laporan' && $pendingReportsHeaderCount > 0)
+                            <span class="admin-badge-count px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white">
                                 {{ $pendingReportsHeaderCount }}
                             </span>
                         @endif
                     </a>
-                </nav>
+                @endforeach
+            </nav>
 
-                <!-- Tombol Logout Berbasis Ikon / Logo -->
-                <div class="flex items-center flex-shrink-0">
-                    <form method="POST" action="{{ route('logout') }}" class="inline">
-                        @csrf
-                        <button
-                            type="submit"
-                            title="Logout"
-                            aria-label="Logout"
-                            class="inline-flex items-center gap-2 bg-gradient-to-r from-red-600 via-red-500 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-full shadow-2xs transition-all cursor-pointer"
-                        >
-                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1" />
-                            </svg>
-                            <span class="hidden md:inline">Logout</span>
-                        </button>
-                    </form>
-                </div>
-
+            <!-- Jam WIB -->
+            <div class="hidden lg:flex flex-col items-end leading-tight shrink-0 pr-1" aria-live="off">
+                <span id="admin-clock-time" class="font-display text-sm font-bold text-slate-900 tabular-nums">--.--</span>
+                <span id="admin-clock-date" class="text-[11px] text-slate-500">WIB</span>
             </div>
 
+            <!-- Logout -->
+            <form method="POST" action="{{ route('logout') }}" class="inline shrink-0">
+                @csrf
+                <button
+                    type="submit"
+                    title="Logout"
+                    aria-label="Logout"
+                    class="inline-flex items-center gap-2 bg-gradient-to-r from-red-600 via-red-500 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-full shadow-md shadow-red-300/40 hover:-translate-y-0.5 transition-all cursor-pointer"
+                >
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1" />
+                    </svg>
+                    <span class="hidden md:inline">Logout</span>
+                </button>
+            </form>
         </div>
     </div>
 </header>
@@ -218,6 +172,34 @@
 
         window.addEventListener('hashchange', function () {
             syncHeaderActiveState(getIndexFromHash());
+        });
+
+        // Bayangan lebih tegas saat halaman di-scroll
+        const pill = document.getElementById('admin-header-pill');
+        window.addEventListener('scroll', function () {
+            if (!pill) return;
+            pill.classList.toggle('shadow-xl', window.scrollY > 10);
+            pill.classList.toggle('shadow-blue-950/20', window.scrollY > 10);
+        }, { passive: true });
+
+        // Jam WIB di kanan header
+        const timeEl = document.getElementById('admin-clock-time');
+        const dateEl = document.getElementById('admin-clock-date');
+        function tick() {
+            if (!timeEl || !dateEl) return;
+            const now = new Date();
+            timeEl.textContent = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).format(now);
+            dateEl.textContent = new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }).format(now) + ' WIB';
+        }
+        tick();
+        setInterval(tick, 20000);
+
+        // Pintasan keyboard: tekan 1-5 untuk pindah tab (tidak aktif saat mengetik)
+        document.addEventListener('keydown', function (e) {
+            if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+            if (/^(input|textarea|select)$/i.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
+            const n = parseInt(e.key, 10);
+            if (n >= 1 && n <= navButtons.length) navButtons[n - 1].click();
         });
     });
 </script>

@@ -5,7 +5,16 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>@yield('title', 'Jual Beli Elektronik Mahasiswa - PCR')</title>
 
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
         <script src="https://cdn.tailwindcss.com"></script>
+        <script>
+            tailwind.config = { theme: { extend: { fontFamily: {
+                sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+                display: ['"Bricolage Grotesque"', '"DM Sans"', 'sans-serif']
+            } } } }
+        </script>
 
         <style>
             html {
@@ -52,10 +61,27 @@
                 transition: width 0.25s ease, opacity 0.2s ease;
                 pointer-events: none;
             }
+
+            /* Tampilan modern: judul, seleksi teks, scrollbar, fokus */
+            h1, h2, h3 { font-family: "Bricolage Grotesque", "DM Sans", sans-serif; letter-spacing: -0.01em; }
+            ::selection { background: #fdba74; color: #431407; }
+            html { scrollbar-color: #fb923c #fff7ed; }
+            :focus-visible { outline: 2px solid #ea580c; outline-offset: 2px; }
+            body::before {
+                content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+                background:
+                    radial-gradient(600px 400px at 90% -5%, rgba(251,146,60,.22), transparent 70%),
+                    radial-gradient(500px 360px at -5% 105%, rgba(251,191,36,.20), transparent 70%);
+            }
+            #back-to-top { transition: opacity .25s ease, transform .25s ease; }
+            #back-to-top.is-hidden { opacity: 0; transform: translateY(12px); pointer-events: none; }
+            @media (prefers-reduced-motion: reduce) {
+                *, *::before, *::after { animation: none !important; transition: none !important; }
+            }
         </style>
         @stack('styles')
     </head>
-    <body class="min-h-screen bg-gradient-to-br from-orange-50/75 via-amber-50/35 to-orange-100/55 flex flex-col antialiased text-gray-800">
+    <body class="min-h-screen bg-gradient-to-br from-orange-50 via-amber-50/50 to-orange-100/70 flex flex-col antialiased font-sans text-stone-800">
         <!-- Indikator Progress Pindah Halaman -->
         <div id="top-nav-progress"></div>
 
@@ -71,6 +97,12 @@
             <!-- Panggil Partial Footer -->
             @include('partials.footer')
         </div>
+
+        <!-- Tombol Kembali ke Atas -->
+        <button type="button" id="back-to-top" aria-label="Kembali ke atas"
+            class="is-hidden fixed bottom-5 right-5 z-40 w-12 h-12 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-300/60 hover:scale-105 flex items-center justify-center cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"/></svg>
+        </button>
 
         <!-- Pop-up Peringatan Pelanggaran dari Admin -->
         @auth
@@ -111,7 +143,7 @@
 
             @if($activeWarning)
                 <div class="fixed inset-0 z-[99] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-                    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border-2 border-amber-400 overflow-hidden">
+                    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full border-2 border-amber-400 overflow-hidden">
                         <div class="px-6 py-4 bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border-b border-amber-200 flex items-center gap-3">
                             <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center flex-shrink-0">
                                 <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
@@ -240,6 +272,17 @@
             });
         </script>
 
+        <script>
+            (function () {
+                const btn = document.getElementById('back-to-top');
+                if (!btn) return;
+                const toggle = () => btn.classList.toggle('is-hidden', window.scrollY < 400);
+                toggle();
+                window.addEventListener('scroll', toggle, { passive: true });
+                btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+            })();
+        </script>
+
         @stack('scripts')
 
         <!-- Pop-up Suspend Terkunci (Hitungan Mundur Jam, Menit, Detik) -->
@@ -263,7 +306,7 @@
                     style="position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100vw; height: 100vh; z-index: 2147483647;"
                     class="flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs select-none"
                 >
-                    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border-2 border-orange-500 overflow-hidden">
+                    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full border-2 border-orange-500 overflow-hidden">
                         <div class="px-6 py-4 bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 border-b border-orange-200">
                             <span class="text-[11px] font-bold uppercase tracking-wider text-orange-600">
                                 Akun Sedang Disuspend
