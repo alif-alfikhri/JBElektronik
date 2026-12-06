@@ -12,8 +12,8 @@ use App\Http\Controllers\ChatController;
 use App\Http\Controllers\Admin\SuperAdminController;
 
 Route::get('/', function () {
-    return view('welcome');
-});
+    return view('beranda');
+})->name('beranda');
 
 // Route khusus Mahasiswa yang sudah login
 Route::middleware(['auth'])->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
