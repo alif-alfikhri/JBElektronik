@@ -2,6 +2,35 @@
 
 @section('title', 'Edit Barang - Jualin PCR')
 
+@push('styles')
+<style>
+    @keyframes popIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    .pop-in { animation: popIn .5s cubic-bezier(.22,1,.36,1) both; }
+
+    .grain::before {
+        content: ""; position: absolute; inset: 0; pointer-events: none;
+        opacity: .1; mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    .dots-w { background-image: radial-gradient(circle, rgba(255,255,255,.30) 1px, transparent 1px); background-size: 20px 20px; }
+
+    .section-card { transition: box-shadow .3s ease, ring-color .3s ease; }
+    .section-card:focus-within { box-shadow: 0 4px 8px rgba(28,25,23,.04), 0 20px 40px -20px rgba(249,115,22,.25); }
+
+    .field:focus { box-shadow: 0 0 0 4px rgba(249,115,22,.12); }
+
+    /* Preview shake on change */
+    @keyframes previewPulse { 0% { transform: scale(1); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
+    .pv-update { animation: previewPulse .35s ease-out; }
+
+    #fotosDropzone.drag-on { background: linear-gradient(135deg, #ffedd5, #fef3c7); border-color: #f97316; transform: scale(1.01); }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+</style>
+@endpush
+
 @section('content')
 @php
     $isEdit = isset($product) && $product;
@@ -18,45 +47,58 @@
     }
 
     $usedKostBefore = $isEdit && in_array($product->metode_serah_terima, ['Antar ke Kost', 'Jemput di Kost'], true);
-    $fieldCls = 'w-full px-4 py-3 text-sm text-stone-800 bg-orange-50/50 border border-orange-200 rounded-2xl placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-200 focus:border-orange-500 transition-all';
-    $sectionCls = 'bg-white ring-1 ring-orange-100 rounded-3xl shadow-sm p-5 sm:p-6 space-y-5';
+    $currentStatus  = $isEdit && $product->status === 'terjual' ? 'terjual' : 'tersedia';
+
+    $fieldCls   = 'field w-full px-4 py-3 text-sm text-stone-800 bg-orange-50/50 border border-orange-200/80 rounded-2xl placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-300 focus:border-orange-500 transition-all';
+    $sectionCls = 'section-card pop-in bg-white rounded-[2rem] shadow-sm ring-1 ring-orange-100/60 p-5 sm:p-7 space-y-5';
 @endphp
 
 <div class="max-w-6xl mx-auto space-y-6">
 
-    <section class="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 text-white px-6 py-7 sm:px-9 sm:py-8">
-        <div class="pointer-events-none absolute -right-14 -top-20 w-64 h-64 rounded-full bg-amber-200/40 blur-3xl"></div>
-        <div class="relative flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+    <!-- Banner -->
+    <section class="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 text-white px-6 py-8 sm:px-10 sm:py-10 grain">
+        <div class="pointer-events-none absolute inset-0 dots-w opacity-40"></div>
+        <div class="pointer-events-none absolute -right-16 -top-20 w-72 h-72 rounded-full bg-amber-200/40 blur-3xl"></div>
+        <div class="pointer-events-none absolute -left-10 -bottom-24 w-64 h-64 rounded-full bg-orange-700/25 blur-3xl"></div>
+
+        <div class="relative flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5">
             <div class="min-w-0">
-                <h1 class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">Edit barang dagangan</h1>
-                <p class="text-sm text-orange-50/95 mt-1.5 truncate">{{ $product->nama_barang }}</p>
+                <p class="inline-flex items-center gap-2 text-xs font-semibold bg-white/15 backdrop-blur ring-1 ring-white/25 px-3 py-1.5 rounded-full">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    Mode edit
+                </p>
+                <h1 class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mt-3 leading-tight">
+                    Perbarui info barang
+                </h1>
+                <p class="text-sm text-orange-50/95 mt-1.5 max-w-md truncate">{{ $product->nama_barang }}</p>
             </div>
-            <a href="{{ route('mahasiswa.toko.index') }}" class="self-start sm:self-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 ring-1 ring-white/30 text-xs font-bold transition-all">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
+            <a href="{{ route('mahasiswa.toko.index') }}"
+               class="self-start sm:self-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 ring-1 ring-white/30 text-sm font-bold transition-all backdrop-blur">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
                 Kembali ke toko
             </a>
         </div>
     </section>
 
     @if($product->status === 'rejected')
-        <div class="p-4 rounded-2xl bg-red-50 ring-1 ring-red-200 text-sm text-red-800 space-y-1">
-            <p class="font-bold">Barang ini ditolak oleh Super Admin dan tidak tampil di katalog.</p>
-            @if($product->rejection_reason)
-                <p>Alasan: {{ $product->rejection_reason }}</p>
-            @endif
+        <div class="flex items-start gap-3 p-4 rounded-2xl bg-red-50 ring-1 ring-red-200 text-sm text-red-800">
+            <svg class="w-5 h-5 shrink-0 text-red-500 mt-px" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
+            <div class="flex-1">
+                <p class="font-bold">Barang ditolak Super Admin, tidak tampil di katalog.</p>
+                @if($product->rejection_reason)<p class="mt-0.5">Alasan: {{ $product->rejection_reason }}</p>@endif
+            </div>
         </div>
     @elseif($product->status === 'pending')
-        <div class="p-4 rounded-2xl bg-amber-50 ring-1 ring-amber-200 text-sm text-amber-800">
-            Menunggu konfirmasi Super Admin. Barang belum tampil di katalog.
+        <div class="flex items-start gap-3 p-4 rounded-2xl bg-amber-50 ring-1 ring-amber-200 text-sm text-amber-800">
+            <span class="relative flex w-2.5 h-2.5 mt-1 shrink-0"><span class="absolute inset-0 rounded-full bg-amber-500 animate-ping"></span><span class="relative w-2.5 h-2.5 rounded-full bg-amber-500"></span></span>
+            <span class="flex-1">Menunggu konfirmasi Super Admin. Barang belum tampil di katalog.</span>
         </div>
     @endif
 
     @if ($errors->any())
         <div class="p-4 bg-red-50 ring-1 ring-red-200 text-red-700 rounded-2xl text-sm">
             <ul class="list-disc list-inside space-y-1">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
+                @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
             </ul>
         </div>
     @endif
@@ -64,54 +106,55 @@
     <form id="product-form" action="{{ $formAction }}" method="POST" enctype="multipart/form-data" class="grid lg:grid-cols-3 gap-6 items-start">
         @csrf
         @method('PUT')
+        <input type="hidden" name="status" value="{{ old('status', $currentStatus) }}">
 
-        <div class="lg:col-span-2 space-y-6">
+        <div class="lg:col-span-2 space-y-5">
 
             <!-- 1. Info barang -->
             <section class="{{ $sectionCls }}">
-                <div class="flex items-center gap-3">
-                    <span class="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-white text-sm font-extrabold flex items-center justify-center">1</span>
-                    <h2 class="font-display text-lg font-extrabold text-stone-900">Info barang</h2>
+                <div class="flex items-center gap-3 pb-1">
+                    <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-white text-sm font-extrabold flex items-center justify-center shadow-md shadow-orange-300/40">1</span>
+                    <div>
+                        <h2 class="font-display text-lg font-extrabold text-stone-900 leading-tight">Info barang</h2>
+                        <p class="text-xs text-stone-500 mt-0.5">Nama, kategori, harga, dan kondisi barang.</p>
+                    </div>
                 </div>
 
                 <div>
-                    <label for="nama_barang" class="block text-sm font-semibold text-stone-700 mb-1.5">Nama barang</label>
+                    <label for="nama_barang" class="block text-sm font-semibold text-stone-700 mb-1.5">Nama barang <span class="text-red-400">*</span></label>
                     <input type="text" id="nama_barang" name="nama_barang" value="{{ old('nama_barang', $product->nama_barang ?? '') }}" required maxlength="120"
                         class="{{ $fieldCls }}" placeholder="Contoh: Mouse Logitech G102 Bekas">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
-                        <label for="category_id" class="block text-sm font-semibold text-stone-700 mb-1.5">Kategori</label>
+                        <label for="category_id" class="block text-sm font-semibold text-stone-700 mb-1.5">Kategori <span class="text-red-400">*</span></label>
                         <select id="category_id" name="category_id" required class="{{ $fieldCls }} cursor-pointer">
                             <option value="">Pilih kategori</option>
                             @foreach($categories as $category)
-                                <option value="{{ $category->id }}" {{ (string) old('category_id', $product->category_id ?? '') === (string) $category->id ? 'selected' : '' }}>
-                                    {{ $category->nama_kategori }}
-                                </option>
+                                <option value="{{ $category->id }}" {{ (string) old('category_id', $product->category_id ?? '') === (string) $category->id ? 'selected' : '' }}>{{ $category->nama_kategori }}</option>
                             @endforeach
                         </select>
                     </div>
-
                     <div>
-                        <label for="harga" class="block text-sm font-semibold text-stone-700 mb-1.5">Harga (Rp)</label>
+                        <label for="harga" class="block text-sm font-semibold text-stone-700 mb-1.5">Harga (Rp) <span class="text-red-400">*</span></label>
                         <input type="number" id="harga" name="harga" value="{{ old('harga', $product->harga ?? '') }}" required min="0" step="1" inputmode="numeric"
                             class="{{ $fieldCls }}" placeholder="Contoh: 150000">
-                        <p id="harga-hint" class="text-xs text-stone-400 mt-1.5 min-h-[1rem]"></p>
+                        <p id="harga-hint" class="text-xs text-orange-600 font-semibold mt-1.5 min-h-[1rem]"></p>
                     </div>
                 </div>
 
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
-                        <label for="deskripsi" class="block text-sm font-semibold text-stone-700">Deskripsi &amp; kondisi barang</label>
+                        <label for="deskripsi" class="block text-sm font-semibold text-stone-700">Deskripsi &amp; kondisi <span class="text-red-400">*</span></label>
                         <span id="deskripsi-count" class="text-xs text-stone-400 tabular-nums">0 karakter</span>
                     </div>
                     <textarea id="deskripsi" name="deskripsi" rows="5" required class="{{ $fieldCls }} resize-y"
                         placeholder="Jelaskan kondisi fisik, kelengkapan, dan minus barang...">{{ old('deskripsi', $product->deskripsi ?? '') }}</textarea>
-                    <div class="flex flex-wrap gap-2 mt-2.5">
-                        <span class="text-xs text-stone-500 self-center">Tambahkan:</span>
+                    <div class="flex flex-wrap gap-1.5 mt-3">
+                        <span class="text-[11px] text-stone-500 self-center mr-1 font-semibold">Tambah cepat:</span>
                         @foreach(['Kondisi: ', 'Kelengkapan: ', 'Minus: ', 'Alasan dijual: ', 'Lama pemakaian: '] as $starter)
-                            <button type="button" data-starter="{{ $starter }}" class="starter px-3 py-1 rounded-full bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-semibold transition-colors cursor-pointer">{{ trim($starter, ': ') }}</button>
+                            <button type="button" data-starter="{{ $starter }}" class="starter px-3 py-1 rounded-full bg-orange-50 hover:bg-orange-100 text-orange-700 text-[11px] font-semibold transition-colors cursor-pointer border border-orange-100 hover:border-orange-200">{{ trim($starter, ': ') }}</button>
                         @endforeach
                     </div>
                 </div>
@@ -119,34 +162,39 @@
 
             <!-- 2. Foto & video -->
             <section class="{{ $sectionCls }}">
-                <div class="flex items-center gap-3">
-                    <span class="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-white text-sm font-extrabold flex items-center justify-center">2</span>
-                    <h2 class="font-display text-lg font-extrabold text-stone-900">Foto &amp; video</h2>
+                <div class="flex items-center gap-3 pb-1">
+                    <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-white text-sm font-extrabold flex items-center justify-center shadow-md shadow-orange-300/40">2</span>
+                    <div>
+                        <h2 class="font-display text-lg font-extrabold text-stone-900 leading-tight">Foto &amp; video</h2>
+                        <p class="text-xs text-stone-500 mt-0.5">Foto jelas membantu pembeli memutuskan.</p>
+                    </div>
                 </div>
 
                 @if($existingPhotos->isNotEmpty())
                     <div>
-                        <p class="text-sm font-semibold text-stone-700 mb-2">Foto saat ini</p>
-                        <div class="flex flex-wrap gap-2.5">
+                        <p class="text-xs font-bold text-stone-500 uppercase tracking-widest mb-2.5">Foto saat ini</p>
+                        <div class="flex flex-wrap gap-2">
                             @foreach($existingPhotos as $photoUrl)
-                                <img src="{{ $photoUrl }}" alt="Foto Barang" class="w-20 h-20 object-cover rounded-2xl ring-1 ring-orange-100 shadow-sm">
+                                <div class="relative group">
+                                    <img src="{{ $photoUrl }}" alt="Foto Barang" class="w-20 h-20 object-cover rounded-2xl ring-1 ring-orange-100 shadow-sm transition-transform duration-300 group-hover:scale-105">
+                                </div>
                             @endforeach
                         </div>
                     </div>
                 @endif
 
                 <div>
-                    <label for="fotosInput" class="block text-sm font-semibold text-stone-700 mb-1.5">
+                    <label for="fotosInput" class="block text-sm font-semibold text-stone-700 mb-2">
                         Foto barang
-                        <span class="text-xs font-normal text-stone-500">(Opsional &middot; maksimal 3 foto, maks 2MB per foto)</span>
+                        <span class="text-xs font-normal text-stone-500">&middot; maks 3 foto, 2MB/foto</span>
                     </label>
 
                     <div id="fotosDropzone" role="button" tabindex="0" aria-label="Unggah foto barang baru"
-                        class="rounded-3xl border-2 border-dashed border-orange-300 bg-orange-50/50 hover:bg-orange-100/50 px-5 py-6 text-center transition-colors cursor-pointer">
-                        <div class="w-12 h-12 mx-auto rounded-2xl bg-white text-orange-500 ring-1 ring-orange-200 flex items-center justify-center">
+                        class="group rounded-3xl border-2 border-dashed border-orange-300 bg-gradient-to-br from-orange-50/60 to-amber-50/40 hover:from-orange-100/60 hover:to-amber-100/40 px-5 py-7 text-center transition-all cursor-pointer">
+                        <div class="w-14 h-14 mx-auto rounded-2xl bg-white text-orange-500 ring-1 ring-orange-200 flex items-center justify-center shadow-sm transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:shadow-md">
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                         </div>
-                        <p class="text-sm font-semibold text-stone-700 mt-3">Seret foto ke sini atau klik untuk memilih</p>
+                        <p class="text-sm font-semibold text-stone-700 mt-3">Seret foto atau klik untuk memilih</p>
                         <p class="text-xs text-stone-400 mt-1">JPG, PNG, atau WEBP</p>
                     </div>
                     <input type="file" id="fotosInput" name="fotos[]" accept="image/jpeg,image/png,image/jpg,image/webp" multiple class="sr-only">
@@ -158,7 +206,7 @@
                 <div>
                     <label for="video_review" class="block text-sm font-semibold text-stone-700 mb-1.5">
                         Video review baru
-                        <span class="text-xs font-normal text-stone-500">(Opsional, maks 10MB)</span>
+                        <span class="text-xs font-normal text-stone-500">&middot; maks 10MB</span>
                     </label>
                     <input type="file" id="video_review" name="video_review" accept="video/mp4,video/quicktime,video/x-matroska"
                         class="w-full text-sm text-stone-500 file:mr-4 file:py-2.5 file:px-5 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-orange-50 file:text-orange-600 hover:file:bg-orange-100 transition-all cursor-pointer">
@@ -166,35 +214,39 @@
                 </div>
             </section>
 
-            <!-- 3. Serah terima aman -->
+            <!-- 3. Serah terima -->
             <section class="{{ $sectionCls }}">
-                <div class="flex items-center gap-3">
-                    <span class="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-white text-sm font-extrabold flex items-center justify-center">3</span>
-                    <h2 class="font-display text-lg font-extrabold text-stone-900">Serah terima yang aman</h2>
+                <div class="flex items-center gap-3 pb-1">
+                    <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-white text-sm font-extrabold flex items-center justify-center shadow-md shadow-orange-300/40">3</span>
+                    <div>
+                        <h2 class="font-display text-lg font-extrabold text-stone-900 leading-tight">Serah terima yang aman</h2>
+                        <p class="text-xs text-stone-500 mt-0.5">COD di area kampus, tanpa kost atau rumah.</p>
+                    </div>
                 </div>
 
                 @if($usedKostBefore)
-                    <div class="p-3.5 rounded-2xl bg-amber-50 ring-1 ring-amber-200 text-sm text-amber-800">
-                        Barang ini sebelumnya memakai metode "{{ $product->metode_serah_terima }}". Demi keamanan, kini hanya tersedia COD di area kampus. Simpan perubahan untuk memperbarui.
+                    <div class="p-3.5 rounded-2xl bg-amber-50 ring-1 ring-amber-200 text-sm text-amber-800 flex gap-2.5">
+                        <svg class="w-4 h-4 shrink-0 mt-0.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span class="flex-1">Barang ini sebelumnya memakai "{{ $product->metode_serah_terima }}". Demi keamanan, kini hanya COD di area kampus.</span>
                     </div>
                 @endif
 
                 <input type="hidden" name="metode_serah_terima" value="COD di Kampus">
                 <div class="flex items-start gap-4 p-4 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50/60 ring-1 ring-emerald-200">
-                    <span class="w-11 h-11 shrink-0 rounded-2xl bg-white text-emerald-600 ring-1 ring-emerald-200 flex items-center justify-center">
+                    <span class="w-11 h-11 shrink-0 rounded-2xl bg-white text-emerald-600 ring-1 ring-emerald-200 flex items-center justify-center shadow-sm">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                     </span>
                     <div>
                         <p class="font-display font-bold text-emerald-900">COD di area kampus</p>
-                        <p class="text-sm text-emerald-800/90 mt-0.5 leading-relaxed">Bertemu di titik umum yang ramai, lalu cek barang bersama sebelum membayar. Serah terima di kost atau rumah tidak tersedia demi keamanan penjual dan pembeli.</p>
+                        <p class="text-sm text-emerald-800/90 mt-0.5 leading-relaxed">Bertemu di titik ramai, cek barang bersama sebelum membayar.</p>
                     </div>
                 </div>
 
                 <div>
-                    <label for="titik_lokasi" class="block text-sm font-semibold text-stone-700 mb-1.5">Titik lokasi pertemuan</label>
-                    <div class="flex flex-wrap gap-2 mb-2.5" id="spot-chips">
+                    <label for="titik_lokasi" class="block text-sm font-semibold text-stone-700 mb-1.5">Titik lokasi pertemuan <span class="text-red-400">*</span></label>
+                    <div class="flex flex-wrap gap-1.5 mb-2.5" id="spot-chips">
                         @foreach($safeSpots as $spot)
-                            <button type="button" data-spot="{{ $spot }}" class="spot px-3.5 py-1.5 rounded-full bg-orange-50 hover:bg-gradient-to-r hover:from-orange-500 hover:to-amber-500 text-orange-700 hover:text-white text-xs font-semibold transition-all cursor-pointer">{{ $spot }}</button>
+                            <button type="button" data-spot="{{ $spot }}" class="spot px-3.5 py-1.5 rounded-full bg-orange-50 hover:bg-gradient-to-r hover:from-orange-500 hover:to-amber-500 text-orange-700 hover:text-white text-xs font-semibold transition-all cursor-pointer border border-orange-100 hover:border-transparent">{{ $spot }}</button>
                         @endforeach
                     </div>
                     <input type="text" id="titik_lokasi" name="titik_lokasi" value="{{ old('titik_lokasi', $product->titik_lokasi ?? '') }}" required maxlength="120"
@@ -202,14 +254,17 @@
                     <p id="lokasi-hint" class="text-xs mt-1.5 text-stone-400 min-h-[1rem]">Pilih titik umum di kampus, atau ketik sendiri.</p>
                 </div>
 
-                <div class="rounded-2xl bg-orange-50/60 ring-1 ring-orange-100 p-4">
-                    <p class="text-sm font-bold text-orange-700 mb-2.5">Tips bertransaksi aman</p>
+                <div class="rounded-2xl bg-orange-50/50 ring-1 ring-orange-100 p-4">
+                    <p class="text-sm font-bold text-orange-700 mb-2.5 flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                        Tips bertransaksi aman
+                    </p>
                     <ul class="space-y-2 text-sm text-stone-600">
                         @foreach([
                             'Bertemu siang hari di area ramai, sebaiknya ditemani teman.',
                             'Coba barang sampai berfungsi sebelum membayar.',
-                            'Jangan transfer di muka sebelum bertemu dan memeriksa barang.',
-                            'Simpan percakapan di chat Jualin sebagai bukti kesepakatan.',
+                            'Jangan transfer di muka sebelum bertemu.',
+                            'Simpan percakapan di chat Jualin sebagai bukti.',
                         ] as $tip)
                             <li class="flex items-start gap-2.5">
                                 <svg class="w-4 h-4 mt-0.5 shrink-0 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
@@ -220,54 +275,44 @@
                 </div>
             </section>
 
-            <!-- Status barang (hanya saat edit) -->
-            <section class="{{ $sectionCls }}">
-                <h2 class="font-display text-lg font-extrabold text-stone-900">Status ketersediaan barang</h2>
-                @php $currentStatus = $product->status === 'terjual' ? 'terjual' : 'tersedia'; @endphp
-                <div class="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Status barang">
-                    @foreach(['tersedia' => ['Tersedia', 'Masih dijual'], 'terjual' => ['Terjual', 'Sudah laku']] as $val => [$label, $sub])
-                        <label class="status-opt relative cursor-pointer">
-                            <input type="radio" name="status" value="{{ $val }}" {{ old('status', $currentStatus) === $val ? 'checked' : '' }} required class="peer sr-only">
-                            <span class="block p-4 rounded-2xl ring-1 ring-orange-200 bg-orange-50/40 peer-checked:ring-2 peer-checked:ring-orange-500 peer-checked:bg-gradient-to-br peer-checked:from-orange-50 peer-checked:to-amber-50 peer-focus-visible:ring-4 peer-focus-visible:ring-orange-200 transition-all">
-                                <span class="block font-display font-bold text-stone-900">{{ $label }}</span>
-                                <span class="block text-xs text-stone-500 mt-0.5">{{ $sub }}</span>
-                            </span>
-                        </label>
-                    @endforeach
-                </div>
-            </section>
-
-            <div class="flex flex-col-reverse sm:flex-row sm:justify-end items-stretch sm:items-center gap-3">
-                <a href="{{ route('mahasiswa.toko.index') }}" class="text-center px-6 py-3 rounded-full ring-1 ring-orange-200 text-orange-600 hover:bg-orange-50 text-sm font-bold transition-colors">Batal</a>
+            <!-- Actions -->
+            <div class="flex flex-col-reverse sm:flex-row sm:justify-end items-stretch sm:items-center gap-3 pt-1">
+                <a href="{{ route('mahasiswa.toko.index') }}" class="text-center px-6 py-3 rounded-2xl ring-1 ring-stone-200 text-stone-600 hover:bg-stone-50 hover:ring-stone-300 text-sm font-bold transition-all">Batal</a>
                 <button type="submit" id="submit-product"
-                    class="px-8 py-3 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-sm font-bold shadow-lg shadow-orange-300/50 hover:-translate-y-0.5 transition-all cursor-pointer">
+                    class="px-8 py-3 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-sm font-bold shadow-lg shadow-orange-500/25 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer">
                     Simpan perubahan
                 </button>
             </div>
         </div>
 
-        <!-- Pratinjau langsung -->
+        <!-- Preview sidebar -->
         <aside class="lg:sticky lg:top-28 space-y-3">
-            <p class="text-sm font-bold text-stone-700 px-1">Pratinjau di katalog</p>
-            <div class="bg-white rounded-3xl ring-1 ring-orange-100 overflow-hidden shadow-lg shadow-orange-200/40">
-                <div class="relative aspect-square bg-orange-50/50 overflow-hidden">
+            <p class="text-xs font-bold text-stone-500 uppercase tracking-widest px-1">Pratinjau katalog</p>
+            <div id="pv-card" class="bg-white rounded-3xl ring-1 ring-orange-100/70 overflow-hidden shadow-lg shadow-orange-100/60 transition-shadow">
+                <div class="relative aspect-square bg-gradient-to-br from-orange-50 to-amber-50/60 overflow-hidden">
                     <img id="pv-img" src="{{ $existingPhotos->first() ?? '' }}" alt="" class="w-full h-full object-cover {{ $existingPhotos->isEmpty() ? 'hidden' : '' }}">
-                    <div id="pv-empty" class="absolute inset-0 flex flex-col items-center justify-center gap-1 text-orange-300 {{ $existingPhotos->isEmpty() ? '' : 'hidden' }}">
+                    <div id="pv-empty" class="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-orange-300 {{ $existingPhotos->isEmpty() ? '' : 'hidden' }}">
                         <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                        <span class="text-xs">Foto akan tampil di sini</span>
+                        <span class="text-xs font-medium">Foto akan tampil di sini</span>
                     </div>
-                    <span id="pv-cat" class="absolute top-3 left-3 px-2.5 py-1 text-[10px] font-bold bg-white/90 backdrop-blur text-orange-600 rounded-full shadow-sm max-w-[80%] truncate">Kategori</span>
+                    <span id="pv-cat" class="absolute top-3 left-3 px-2.5 py-1 text-[10px] font-bold bg-white/90 backdrop-blur text-orange-600 rounded-full shadow-sm max-w-[80%] truncate ring-1 ring-orange-100">Kategori</span>
                 </div>
                 <div class="p-4 space-y-2">
-                    <p id="pv-name" class="text-sm font-semibold text-stone-800 leading-snug line-clamp-2">Nama barang</p>
-                    <p id="pv-price" class="font-display text-lg font-extrabold text-orange-600">Rp 0</p>
+                    <p id="pv-name" class="text-sm font-semibold text-stone-800 leading-snug line-clamp-2 min-h-[2.5rem]">Nama barang</p>
+                    <div class="flex items-baseline gap-1">
+                        <span class="text-[11px] font-semibold text-orange-500/80">Rp</span>
+                        <p id="pv-price" class="font-display text-lg font-extrabold text-orange-600 tabular-nums">0</p>
+                    </div>
                     <div class="flex items-center gap-1.5 text-xs text-stone-500 pt-2 border-t border-orange-100">
                         <svg class="w-3.5 h-3.5 text-amber-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                         <span id="pv-loc" class="truncate">Titik lokasi</span>
                     </div>
                 </div>
             </div>
-            <p class="text-xs text-stone-400 px-1">Tampilan ini diperbarui otomatis saat Anda mengisi form.</p>
+            <p class="text-[11px] text-stone-400 px-1 flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                Pratinjau otomatis diperbarui
+            </p>
         </aside>
     </form>
 </div>
@@ -282,22 +327,30 @@
         const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB';
 
         const nameEl = $('nama_barang'), priceEl = $('harga'), locEl = $('titik_lokasi'), catEl = $('category_id');
-        function pv() {
+        const pvCard = $('pv-card');
+        let pvTimer;
+        function pulsePreview() {
+            pvCard.classList.remove('pv-update');
+            void pvCard.offsetWidth;
+            pvCard.classList.add('pv-update');
+        }
+        function pv(animate) {
             $('pv-name').textContent = nameEl.value.trim() || 'Nama barang';
-            $('pv-price').textContent = rupiah(priceEl.value);
+            $('pv-price').textContent = new Intl.NumberFormat('id-ID').format(Math.max(0, Number(priceEl.value) || 0));
             $('pv-loc').textContent = locEl.value.trim() || 'Titik lokasi';
             const opt = catEl.options[catEl.selectedIndex];
             $('pv-cat').textContent = opt && opt.value ? opt.text.trim() : 'Kategori';
             $('harga-hint').textContent = Number(priceEl.value) > 0 ? rupiah(priceEl.value) : '';
+            if (animate) { clearTimeout(pvTimer); pvTimer = setTimeout(pulsePreview, 80); }
         }
-        [nameEl, priceEl, locEl, catEl].forEach(el => el.addEventListener('input', pv));
-        catEl.addEventListener('change', pv);
-        pv();
+        [nameEl, priceEl, locEl].forEach(el => el.addEventListener('input', () => pv(true)));
+        catEl.addEventListener('change', () => pv(true));
+        pv(false);
 
         const desc = $('deskripsi');
         const countDesc = () => { $('deskripsi-count').textContent = desc.value.length + ' karakter'; };
-        desc.addEventListener('input', countDesc);
-        countDesc();
+        desc.addEventListener('input', countDesc); countDesc();
+
         document.querySelectorAll('.starter').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 const add = btn.dataset.starter;
@@ -315,20 +368,19 @@
             if (v && unsafe.test(v)) {
                 locEl.setCustomValidity('Pilih titik umum di kampus, bukan kost atau rumah.');
                 hint.textContent = 'Hindari kost atau rumah. Pilih titik umum yang ramai di kampus.';
-                hint.className = 'text-xs mt-1.5 text-red-500 min-h-[1rem]';
+                hint.className = 'text-xs mt-1.5 text-red-500 font-semibold min-h-[1rem]';
             } else {
                 locEl.setCustomValidity('');
                 hint.textContent = 'Pilih titik umum di kampus, atau ketik sendiri.';
                 hint.className = 'text-xs mt-1.5 text-stone-400 min-h-[1rem]';
             }
         }
-        locEl.addEventListener('input', checkLokasi);
-        checkLokasi();
+        locEl.addEventListener('input', checkLokasi); checkLokasi();
         document.querySelectorAll('.spot').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 locEl.value = btn.dataset.spot;
                 checkLokasi();
-                pv();
+                pv(true);
             });
         });
 
@@ -351,21 +403,17 @@
                     $('pv-img').classList.remove('hidden');
                     $('pv-empty').classList.add('hidden');
                 } else {
-                    $('pv-img').src = '';
-                    $('pv-img').classList.add('hidden');
+                    $('pv-img').src = ''; $('pv-img').classList.add('hidden');
                     $('pv-empty').classList.remove('hidden');
                 }
                 return;
             }
-
             files.forEach(function (file, i) {
                 const wrap = document.createElement('div');
                 wrap.className = 'relative group';
-
                 const img = document.createElement('img');
                 img.alt = file.name;
                 img.className = 'w-24 h-24 object-cover rounded-2xl ring-1 ring-orange-200 shadow-sm';
-
                 const reader = new FileReader();
                 reader.onload = e => {
                     img.src = e.target.result;
@@ -373,6 +421,7 @@
                         $('pv-img').src = e.target.result;
                         $('pv-img').classList.remove('hidden');
                         $('pv-empty').classList.add('hidden');
+                        pulsePreview();
                     }
                 };
                 reader.readAsDataURL(file);
@@ -380,24 +429,18 @@
                 const rm = document.createElement('button');
                 rm.type = 'button';
                 rm.setAttribute('aria-label', 'Hapus foto');
-                rm.className = 'absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-500 text-white text-sm leading-none flex items-center justify-center shadow-md hover:bg-red-600 cursor-pointer';
+                rm.className = 'absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-500 text-white text-sm leading-none flex items-center justify-center shadow-md hover:bg-red-600 cursor-pointer transition-transform hover:scale-110';
                 rm.innerHTML = '&times;';
                 rm.addEventListener('click', function () {
-                    files.splice(i, 1);
-                    syncInput();
-                    renderThumbs();
+                    files.splice(i, 1); syncInput(); renderThumbs();
                 });
-
-                wrap.appendChild(img);
-                wrap.appendChild(rm);
-
+                wrap.appendChild(img); wrap.appendChild(rm);
                 if (i === 0) {
                     const tag = document.createElement('span');
-                    tag.className = 'absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-bold';
+                    tag.className = 'absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-white text-[10px] font-bold shadow-sm';
                     tag.textContent = 'Sampul';
                     wrap.appendChild(tag);
                 }
-
                 prev.appendChild(wrap);
             });
         }
@@ -406,51 +449,37 @@
             showErr('');
             const incoming = Array.from(list).filter(f => /^image\/(jpeg|png|jpg|webp)$/i.test(f.type));
             if (files.length + incoming.length > MAX_FILES) {
-                showErr('Maksimal hanya boleh melampirkan 3 foto. Hapus salah satu atau pilih ulang.');
-                syncInput();
-                return;
+                showErr('Maksimal 3 foto. Hapus salah satu atau pilih ulang.');
+                syncInput(); return;
             }
             const tooBig = incoming.filter(f => f.size > MAX_PHOTO);
-            if (tooBig.length) {
-                showErr(tooBig.map(f => f.name).join(', ') + ' melebihi 2MB dan dilewati.');
-            }
+            if (tooBig.length) showErr(tooBig.map(f => f.name).join(', ') + ' melebihi 2MB dan dilewati.');
             files = files.concat(incoming.filter(f => f.size <= MAX_PHOTO));
-            syncInput();
-            renderThumbs();
+            syncInput(); renderThumbs();
         }
 
         input.addEventListener('change', () => addFiles(input.files));
         zone.addEventListener('click', () => input.click());
-        zone.addEventListener('keydown', e => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                input.click();
-            }
-        });
+        zone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
         ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => {
-            e.preventDefault();
-            zone.classList.add('bg-orange-100', 'border-orange-500');
+            e.preventDefault(); zone.classList.add('drag-on');
         }));
         ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => {
-            e.preventDefault();
-            zone.classList.remove('bg-orange-100', 'border-orange-500');
+            e.preventDefault(); zone.classList.remove('drag-on');
         }));
         zone.addEventListener('drop', e => addFiles(e.dataTransfer.files));
 
         const video = $('video_review'), vInfo = $('videoInfo');
         video.addEventListener('change', function () {
             const f = this.files && this.files[0];
-            if (!f) {
-                vInfo.textContent = '';
-                return;
-            }
+            if (!f) { vInfo.textContent = ''; return; }
             if (f.size > MAX_VIDEO) {
                 vInfo.textContent = f.name + ' berukuran ' + fmtSize(f.size) + ' dan melebihi 10MB.';
                 vInfo.className = 'mt-1.5 text-xs font-semibold text-red-600';
                 this.value = '';
             } else {
                 vInfo.textContent = 'Dipilih: ' + f.name + ' (' + fmtSize(f.size) + ')';
-                vInfo.className = 'mt-1.5 text-xs text-stone-500';
+                vInfo.className = 'mt-1.5 text-xs text-emerald-600 font-semibold';
             }
         });
 

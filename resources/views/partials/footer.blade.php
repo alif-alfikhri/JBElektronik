@@ -45,11 +45,28 @@
                     <li>Politeknik Caltex Riau</li>
                     <li>Kampus Rumbai, Pekanbaru</li>
                 </ul>
-                <button type="button" id="copy-campus" data-text="Politeknik Caltex Riau, Kampus Rumbai, Pekanbaru"
-                    class="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 ring-1 ring-white/30 text-xs font-semibold transition-all cursor-pointer">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-                    <span id="copy-campus-label">Salin alamat</span>
-                </button>
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                    <button type="button" id="copy-campus" data-text="Politeknik Caltex Riau, Kampus Rumbai, Pekanbaru"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 ring-1 ring-white/30 text-xs font-semibold transition-all cursor-pointer">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                        <span id="copy-campus-label">Salin alamat</span>
+                    </button>
+
+                    <a
+                        id="campus-gmaps-link"
+                        href="https://www.google.com/maps/search/?api=1&query=0.5709784373947164,101.42609706346482"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Buka lokasi di Google Maps"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 ring-1 ring-white/30 text-xs font-semibold transition-all"
+                    >
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                        <span>Lihat lokasi</span>
+                    </a>
+                </div>
             </div>
 
             <div>
@@ -84,6 +101,59 @@
         (function () {
             var btn = document.getElementById('copy-campus');
             var label = document.getElementById('copy-campus-label');
+            var gmapsLink = document.getElementById('campus-gmaps-link');
+            var baseAddress = 'Politeknik Caltex Riau, Kampus Rumbai, Pekanbaru';
+            var query = 'Politeknik Caltex Riau, Umbansari, Rumbai, Pekanbaru, Riau';
+            var cacheKey = 'jualin_pcr_nominatim_coords_v2';
+            var fallbackCoords = { lat: '0.5709784373947164', lon: '101.42609706346482' };
+
+            function setCoordsDisplay(lat, lon) {
+                var latFormatted = Number(lat).toFixed(6);
+                var lonFormatted = Number(lon).toFixed(6);
+                var coordText = latFormatted + ', ' + lonFormatted;
+                if (gmapsLink) {
+                    gmapsLink.href = 'https://www.google.com/maps/search/?api=1&query=' + Number(lat) + ',' + Number(lon);
+                    gmapsLink.title = 'Buka lokasi di Google Maps (' + coordText + ')';
+                }
+                if (btn) {
+                    btn.dataset.text = baseAddress + ' (' + coordText + ')';
+                }
+            }
+
+            async function loadCampusCoords() {
+                try {
+                    var cached = sessionStorage.getItem(cacheKey);
+                    if (cached) {
+                        var parsed = JSON.parse(cached);
+                        if (parsed && parsed.lat && parsed.lon) {
+                            setCoordsDisplay(parsed.lat, parsed.lon);
+                            return;
+                        }
+                    }
+
+                    var url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(query);
+                    var res = await fetch(url, {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (!res.ok) throw new Error('Nominatim status ' + res.status);
+
+                    var results = await res.json();
+                    if (Array.isArray(results) && results.length > 0 && results[0].lat && results[0].lon) {
+                        sessionStorage.setItem(cacheKey, JSON.stringify({
+                            lat: results[0].lat,
+                            lon: results[0].lon
+                        }));
+                        setCoordsDisplay(results[0].lat, results[0].lon);
+                    } else {
+                        setCoordsDisplay(fallbackCoords.lat, fallbackCoords.lon);
+                    }
+                } catch (e) {
+                    setCoordsDisplay(fallbackCoords.lat, fallbackCoords.lon);
+                }
+            }
+
+            loadCampusCoords();
+
             if (!btn || !label) return;
             btn.addEventListener('click', function () {
                 var done = function () {

@@ -79,6 +79,7 @@ Route::middleware(['auth', 'admin'])
         Route::post('/users/{user}/unsuspend', [SuperAdminController::class, 'unsuspendUser'])->name('users.unsuspend');
         Route::post('/users/{user}/message', [SuperAdminController::class, 'sendAdminMessage'])->name('users.message');
         Route::patch('/reports/{report}/resolve', [SuperAdminController::class, 'resolveReport'])->name('reports.resolve');
+        Route::get('/reports/live', [SuperAdminController::class, 'liveReports'])->name('reports.live');
     });
 
 // Logout

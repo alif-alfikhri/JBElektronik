@@ -2,85 +2,170 @@
 
 @section('title', 'Masuk - Jualin PCR')
 
+@push('styles')
+<style>
+    @keyframes floatA { 0%,100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-12px) rotate(-1.5deg); } }
+    @keyframes floatB { 0%,100% { transform: translateY(0) rotate(1.5deg); } 50% { transform: translateY(-8px) rotate(1.5deg); } }
+    @keyframes floatC { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    .float-a { animation: floatA 7s ease-in-out infinite; }
+    .float-b { animation: floatB 8s ease-in-out infinite; }
+    .float-c { animation: floatC 6s ease-in-out infinite; }
+    
+    .grain::before {
+        content: ""; position: absolute; inset: 0; pointer-events: none;
+        opacity: .12; mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    .dots { background-image: radial-gradient(circle, rgba(255,255,255,.30) 1px, transparent 1px); background-size: 22px 22px; }
+    
+    .field-wrap:focus-within .field-icon { color: #ea580c; transform: scale(1.05); }
+    .field-icon { transition: color .2s ease, transform .2s ease; }
+    
+    .btn-shine { position: relative; overflow: hidden; }
+    .btn-shine::after {
+        content: ""; position: absolute; inset: 0;
+        background: linear-gradient(110deg, transparent 40%, rgba(255,255,255,.45) 50%, transparent 60%);
+        transform: translateX(-110%);
+        transition: transform .9s cubic-bezier(.22,1,.36,1);
+    }
+    .btn-shine:hover::after { transform: translateX(110%); }
+    
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+</style>
+@endpush
+
 @section('content')
-<div class="w-full max-w-5xl bg-white rounded-[2rem] shadow-2xl shadow-orange-300/40 ring-1 ring-orange-100 overflow-hidden grid grid-cols-1 lg:grid-cols-5">
+<div class="w-full max-w-5xl bg-white rounded-[2rem] shadow-2xl shadow-orange-300/40 ring-1 ring-orange-100/80 overflow-hidden grid grid-cols-1 lg:grid-cols-5 relative">
+    <span class="pointer-events-none absolute inset-x-16 top-0 h-px bg-gradient-to-r from-transparent via-orange-400/70 to-transparent z-20"></span>
 
     <!-- Panel kiri -->
-    <div class="hidden lg:flex lg:col-span-2 relative bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 p-9 flex-col justify-between text-white min-h-[560px] overflow-hidden">
+    <div class="hidden lg:flex lg:col-span-2 relative bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 p-9 flex-col justify-between text-white min-h-[600px] overflow-hidden grain">
         <img src="{{ asset('images/gambarlogin.jpg') }}" alt="" class="absolute inset-0 w-full h-full object-cover opacity-25 mix-blend-multiply">
-        <div class="absolute inset-0 bg-gradient-to-t from-orange-950/70 via-transparent to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-orange-950/80 via-orange-900/10 to-transparent"></div>
+        <div class="pointer-events-none absolute inset-0 dots opacity-30"></div>
+        <div class="pointer-events-none absolute -bottom-24 -right-20 w-72 h-72 rounded-full bg-amber-300/30 blur-3xl"></div>
 
-        <a href="{{ route('beranda') }}" class="relative z-10 inline-flex items-center gap-2 self-start text-sm font-semibold text-white/90 hover:text-white transition-colors">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
+        <a href="{{ route('beranda') }}" class="relative z-10 inline-flex items-center gap-2 self-start text-sm font-semibold text-white/90 hover:text-white transition-colors group">
+            <svg class="w-4 h-4 transition-transform group-hover:-translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
             Kembali ke beranda
         </a>
 
         <!-- Kartu melayang -->
-        <div class="relative z-10 h-40">
-            <div class="float-a absolute left-0 top-0 rounded-2xl bg-white/90 text-stone-800 shadow-xl px-4 py-3 w-48">
+        <div class="relative z-10 h-48">
+            <div class="float-a absolute left-0 top-2 rounded-2xl bg-white/95 text-stone-800 shadow-xl ring-1 ring-white/60 px-4 py-3 w-52 backdrop-blur">
+                <div class="flex items-center justify-between mb-1">
+                    <p class="text-[10px] uppercase tracking-widest font-bold text-stone-400">Baru</p>
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                </div>
                 <p class="text-xs text-stone-500">Laptop 14 inci</p>
                 <p class="font-display font-extrabold text-orange-600">Rp 3.200.000</p>
             </div>
-            <div class="float-b absolute right-0 top-10 rounded-2xl bg-white/90 text-stone-800 shadow-xl px-4 py-3 w-44">
+            <div class="float-b absolute right-0 top-20 rounded-2xl bg-white/95 text-stone-800 shadow-xl ring-1 ring-white/60 px-4 py-3 w-44 backdrop-blur">
                 <p class="text-xs text-stone-500">Paket Arduino</p>
                 <p class="font-display font-extrabold text-orange-600">Rp 180.000</p>
             </div>
-            <div class="float-c absolute left-8 bottom-0 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1.5 shadow-lg">Dicek admin</div>
+            <div class="float-c absolute left-8 bottom-0 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold px-3 py-1.5 shadow-lg ring-2 ring-white/40">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+                Dicek admin
+            </div>
         </div>
 
         <div class="relative z-10">
-            <h2 class="font-display text-3xl font-extrabold leading-tight">Jual beli elektronik antar mahasiswa, lebih aman.</h2>
-            <p class="mt-3 text-sm text-orange-50/95 leading-relaxed">Terhubung dengan sesama mahasiswa Politeknik Caltex Riau dan transaksi langsung di sekitar kampus.</p>
+            <h2 class="font-display text-3xl font-extrabold leading-tight tracking-tight">
+                Jual beli elektronik antar mahasiswa, lebih aman.
+            </h2>
+            <p class="mt-3 text-sm text-orange-50/95 leading-relaxed">
+                Terhubung dengan sesama mahasiswa Politeknik Caltex Riau dan transaksi langsung di sekitar kampus.
+            </p>
+            @php
+                $totalMahasiswaAktif = \App\Models\User::where('role', '!=', 'admin')
+                    ->where(function ($q) {
+                        $q->whereNull('suspended_until')
+                          ->orWhere('suspended_until', '<=', now());
+                    })
+                    ->count();
+
+                $mahasiswaAktifLabel = $totalMahasiswaAktif >= 1000
+                    ? rtrim(rtrim(number_format($totalMahasiswaAktif / 1000, 1, '.', ''), '0'), '.') . 'k+'
+                    : number_format($totalMahasiswaAktif, 0, ',', '.');
+            @endphp
+            <div class="mt-5 flex items-center gap-3 text-xs">
+                <div class="flex -space-x-2">
+                    <span class="w-7 h-7 rounded-full bg-white/90 ring-2 ring-orange-500 flex items-center justify-center text-orange-600 text-[10px] font-extrabold">A</span>
+                    <span class="w-7 h-7 rounded-full bg-white/90 ring-2 ring-orange-500 flex items-center justify-center text-orange-600 text-[10px] font-extrabold">R</span>
+                    <span class="w-7 h-7 rounded-full bg-white/90 ring-2 ring-orange-500 flex items-center justify-center text-orange-600 text-[10px] font-extrabold">D</span>
+                </div>
+                <span class="text-orange-50/90 font-semibold">{{ $mahasiswaAktifLabel }} mahasiswa aktif</span>
+            </div>
         </div>
     </div>
 
     <!-- Form -->
     <div class="lg:col-span-3 p-7 sm:p-12 flex flex-col justify-center">
-        <img src="{{ asset('images/logologin.png') }}" alt="Logo Jualin PCR" class="w-36 h-auto object-contain">
-        <h1 class="font-display text-3xl font-extrabold text-stone-900 mt-6">Selamat datang kembali</h1>
+        <img src="{{ asset('images/logologin.png') }}" alt="Logo Jualin PCR" class="w-32 h-auto object-contain">
+        <h1 class="font-display text-3xl font-extrabold text-stone-900 mt-6 tracking-tight">Selamat datang kembali</h1>
         <p class="text-sm text-stone-500 mt-1.5">Masuk dengan akun kampusmu untuk melanjutkan.</p>
 
         @if (session('success'))
-            <div class="mt-5 p-3.5 rounded-xl bg-emerald-50 ring-1 ring-emerald-200 text-emerald-700 text-sm font-medium">{{ session('success') }}</div>
+            <div class="mt-5 flex items-start gap-2.5 p-3.5 rounded-2xl bg-emerald-50 ring-1 ring-emerald-200 text-emerald-700 text-sm font-medium">
+                <svg class="w-4 h-4 shrink-0 mt-0.5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                <span>{{ session('success') }}</span>
+            </div>
         @endif
         @if ($errors->any())
-            <div class="mt-5 p-3.5 rounded-xl bg-red-50 ring-1 ring-red-200 text-red-600 text-sm font-medium">{{ $errors->first() }}</div>
+            <div class="mt-5 flex items-start gap-2.5 p-3.5 rounded-2xl bg-red-50 ring-1 ring-red-200 text-red-600 text-sm font-medium">
+                <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
+                <span>{{ $errors->first() }}</span>
+            </div>
         @endif
 
         <form action="{{ route('login.post') }}" method="POST" class="mt-6 space-y-4">
             @csrf
             <div>
                 <label for="email" class="block text-sm font-semibold text-stone-700 mb-1.5">Email kampus</label>
-                <input type="email" name="email" id="email" value="{{ old('email') }}" required autofocus placeholder="nama@mahasiswa.pcr.ac.id"
-                    class="w-full px-4 py-3 text-sm bg-orange-50/50 border border-orange-200 rounded-2xl placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-200 focus:border-orange-500 transition-all">
+                <div class="field-wrap relative">
+                    <svg class="field-icon w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                    <input type="email" name="email" id="email" value="{{ old('email') }}" required autofocus placeholder="nama@mahasiswa.pcr.ac.id"
+                        class="w-full pl-12 pr-4 py-3 text-sm bg-orange-50/40 border border-orange-200 rounded-2xl placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-200/70 focus:border-orange-500 transition-all">
+                </div>
             </div>
 
             <div>
                 <label for="password" class="block text-sm font-semibold text-stone-700 mb-1.5">Password</label>
-                <div class="relative">
+                <div class="field-wrap relative">
+                    <svg class="field-icon w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                     <input type="password" name="password" id="password" required placeholder="Masukkan password"
-                        class="w-full pl-4 pr-12 py-3 text-sm bg-orange-50/50 border border-orange-200 rounded-2xl placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-200 focus:border-orange-500 transition-all">
+                        class="w-full pl-12 pr-12 py-3 text-sm bg-orange-50/40 border border-orange-200 rounded-2xl placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-200/70 focus:border-orange-500 transition-all">
                     <button type="button" data-toggle="password" aria-label="Tampilkan password"
                         class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-xl text-stone-400 hover:text-orange-600 hover:bg-orange-100 flex items-center justify-center transition-colors cursor-pointer">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        <svg class="w-5 h-5" data-eye="on" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                     </button>
                 </div>
             </div>
 
-            <label class="flex items-center gap-2.5 text-sm text-stone-600 cursor-pointer select-none">
-                <input type="checkbox" name="remember" class="w-4 h-4 rounded border-orange-300 text-orange-500 focus:ring-orange-500">
-                Ingat saya
-            </label>
+            <div class="flex items-center justify-between">
+                <label class="flex items-center gap-2.5 text-sm text-stone-600 cursor-pointer select-none">
+                    <input type="checkbox" name="remember" class="w-4 h-4 rounded border-orange-300 text-orange-500 focus:ring-orange-500 focus:ring-offset-0">
+                    Ingat saya
+                </label>
+            </div>
 
             <button type="submit"
-                class="w-full py-3.5 px-4 bg-gradient-to-r from-orange-500 via-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold rounded-2xl shadow-lg shadow-orange-300/60 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer">
-                Masuk
+                class="btn-shine w-full py-3.5 px-4 bg-gradient-to-r from-orange-500 via-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold rounded-2xl shadow-lg shadow-orange-300/60 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer relative">
+                <span class="relative">Masuk</span>
             </button>
         </form>
 
-        <p class="mt-7 text-sm text-stone-600">
+        <div class="relative my-6">
+            <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-orange-100"></div></div>
+            <div class="relative flex justify-center"><span class="px-3 bg-white text-xs text-stone-400 font-medium uppercase tracking-widest">atau</span></div>
+        </div>
+
+        <p class="text-sm text-stone-600 text-center">
             Belum punya akun?
-            <a href="{{ route('register') }}" class="font-bold text-orange-600 hover:text-orange-700 underline underline-offset-4">Daftar sekarang</a>
+            <a href="{{ route('register') }}" class="font-bold text-orange-600 hover:text-orange-700 underline underline-offset-4 decoration-2">Daftar sekarang</a>
         </p>
     </div>
 </div>
@@ -92,6 +177,9 @@
             const show = input.type === 'password';
             input.type = show ? 'text' : 'password';
             btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+            // swap icon
+            const icon = btn.querySelector('svg[data-eye]');
+            if (icon) icon.style.opacity = show ? '.5' : '1';
         });
     });
 </script>

@@ -8,18 +8,56 @@
             from { opacity: 0; transform: translateY(14px) scale(.98); }
             to   { opacity: 1; transform: none; }
         }
-        .card-in { animation: cardIn .45s cubic-bezier(.22, 1, .36, 1) both; }
+        .card-in { animation: cardIn .5s cubic-bezier(.22, 1, .36, 1) both; }
 
-        /* Sorotan cahaya yang mengikuti kursor di atas kartu */
+        @keyframes floaty {
+            0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+            50%      { transform: translateY(-9px) rotate(var(--r, 0deg)); }
+        }
+        .floaty { animation: floaty 7s ease-in-out infinite; }
+
+        @keyframes blob {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50%      { transform: translate(18px, -12px) scale(1.06); }
+        }
+        .blob { animation: blob 12s ease-in-out infinite; }
+
+        /* Spotlight kursor */
         .spot::after {
             content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
-            background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(251, 146, 60, .18), transparent 65%);
-            transition: opacity .25s ease;
+            background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(251, 146, 60, .20), transparent 60%);
+            transition: opacity .3s ease;
         }
         .spot:hover::after { opacity: 1; }
 
+        /* Shine sweep di gambar produk */
+        .card-img::after {
+            content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+            background: linear-gradient(120deg, transparent 40%, rgba(255,255,255,.45) 50%, transparent 60%);
+            transform: translateX(-120%);
+            transition: transform 1s cubic-bezier(.22,1,.36,1);
+        }
+        .product-card:hover .card-img::after { transform: translateX(120%); }
+
+        /* Grain overlay */
+        .grain::before {
+            content: ""; position: absolute; inset: 0; pointer-events: none;
+            opacity: .12; mix-blend-mode: overlay;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+        .dots-w { background-image: radial-gradient(circle, rgba(255,255,255,.30) 1px, transparent 1px); background-size: 20px 20px; }
+
         .chips-scroll { scrollbar-width: none; }
         .chips-scroll::-webkit-scrollbar { display: none; }
+
+        .chip { letter-spacing: -.01em; }
+        .chip-count { font-variant-numeric: tabular-nums; line-height: 1; }
+
+        #result-count { font-variant-numeric: tabular-nums; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
     </style>
 @endpush
 
@@ -34,33 +72,54 @@
     <div class="max-w-7xl mx-auto w-full space-y-6">
 
         <!-- BANNER SAMBUTAN -->
-        <section class="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 text-white px-6 py-7 sm:px-10 sm:py-9">
-            <div class="pointer-events-none absolute -right-16 -top-20 w-72 h-72 rounded-full bg-amber-200/40 blur-3xl"></div>
+        <section class="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 text-white px-6 py-8 sm:px-10 sm:py-10 grain">
+            <div class="pointer-events-none absolute inset-0 dots-w opacity-40"></div>
+            <div class="pointer-events-none absolute -right-16 -top-20 w-72 h-72 rounded-full bg-amber-200/40 blur-3xl blob"></div>
             <div class="pointer-events-none absolute -left-10 -bottom-24 w-64 h-64 rounded-full bg-orange-700/30 blur-3xl"></div>
+            <div class="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 w-[420px] h-[420px] rounded-full bg-amber-300/20 blur-3xl"></div>
 
             <div class="relative flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
                 <div class="max-w-xl">
-                    <p class="text-sm font-semibold text-orange-50/90">Halo, {{ $firstName }}</p>
-                    <h1 class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mt-1 leading-tight">
-                        Cari elektronik dari sesama mahasiswa PCR.
+                    <p class="inline-flex items-center gap-2 text-xs font-semibold bg-white/15 backdrop-blur ring-1 ring-white/25 px-3 py-1.5 rounded-full">
+                        <span class="relative flex w-1.5 h-1.5">
+                            <span class="absolute inset-0 rounded-full bg-amber-200 animate-ping"></span>
+                            <span class="relative w-1.5 h-1.5 rounded-full bg-amber-100"></span>
+                        </span>
+                        Halo, {{ $firstName }}
+                    </p>
+                    <h1 class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mt-3 leading-tight">
+                        Cari elektronik
+                        <span class="relative inline-block">
+                            <span class="relative z-10">dari sesama mahasiswa PCR.</span>
+                            <span class="absolute inset-x-0 bottom-1 h-2.5 bg-amber-300/45 -skew-x-6 rounded"></span>
+                        </span>
                     </h1>
                     <p class="text-sm text-orange-50/95 mt-2 leading-relaxed">
                         Ketik nama barang, penjual, atau lokasi untuk menyaring katalog seketika.
                     </p>
                 </div>
 
-                <div class="flex items-stretch gap-3">
-                    <div class="rounded-2xl bg-white/15 backdrop-blur ring-1 ring-white/30 px-5 py-3 min-w-[110px]">
-                        <p class="font-display text-3xl font-extrabold tabular-nums" data-countup="{{ $products->count() }}">{{ $products->count() }}</p>
-                        <p class="text-xs text-orange-50/90">Barang tersedia</p>
+                <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+                    <div class="rounded-2xl bg-white/15 backdrop-blur ring-1 ring-white/30 px-3 sm:px-5 py-3">
+                        <div class="flex items-center justify-center sm:justify-start gap-1.5 text-orange-50/90 text-[10px] sm:text-xs">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                            <span>Barang</span>
+                        </div>
+                        <p class="font-display text-2xl sm:text-3xl font-extrabold tabular-nums mt-0.5" data-countup="{{ $products->count() }}">{{ $products->count() }}</p>
                     </div>
-                    <div class="rounded-2xl bg-white/15 backdrop-blur ring-1 ring-white/30 px-5 py-3 min-w-[110px]">
-                        <p class="font-display text-3xl font-extrabold tabular-nums" data-countup="{{ $categoryCounts->count() }}">{{ $categoryCounts->count() }}</p>
-                        <p class="text-xs text-orange-50/90">Kategori</p>
+                    <div class="rounded-2xl bg-white/15 backdrop-blur ring-1 ring-white/30 px-3 sm:px-5 py-3">
+                        <div class="flex items-center justify-center sm:justify-start gap-1.5 text-orange-50/90 text-[10px] sm:text-xs">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5a1.99 1.99 0 011.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.99 1.99 0 013 12V7a4 4 0 014-4z"/></svg>
+                            <span>Kategori</span>
+                        </div>
+                        <p class="font-display text-2xl sm:text-3xl font-extrabold tabular-nums mt-0.5" data-countup="{{ $categoryCounts->count() }}">{{ $categoryCounts->count() }}</p>
                     </div>
-                    <div class="rounded-2xl bg-white/15 backdrop-blur ring-1 ring-white/30 px-5 py-3 min-w-[110px] hidden sm:block">
-                        <p class="font-display text-3xl font-extrabold tabular-nums" data-countup="{{ $videoCount }}">{{ $videoCount }}</p>
-                        <p class="text-xs text-orange-50/90">Dengan video</p>
+                    <div class="rounded-2xl bg-white/15 backdrop-blur ring-1 ring-white/30 px-3 sm:px-5 py-3">
+                        <div class="flex items-center justify-center sm:justify-start gap-1.5 text-orange-50/90 text-[10px] sm:text-xs">
+                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                            <span>Video</span>
+                        </div>
+                        <p class="font-display text-2xl sm:text-3xl font-extrabold tabular-nums mt-0.5" data-countup="{{ $videoCount }}">{{ $videoCount }}</p>
                     </div>
                 </div>
             </div>
@@ -76,16 +135,16 @@
         <!-- TOOLBAR FILTER -->
         <section class="rounded-3xl bg-white/90 backdrop-blur ring-1 ring-orange-100 shadow-sm p-4 sm:p-5 space-y-4">
             <div class="flex flex-col md:flex-row gap-3">
-                <div class="relative flex-1">
-                    <svg class="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-orange-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                <div class="relative flex-1 group">
+                    <svg class="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-orange-400 pointer-events-none transition-colors duration-200 group-focus-within:text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
                     <input id="quick-filter" type="search" autocomplete="off" placeholder="Saring barang, penjual, atau lokasi"
-                        class="w-full pl-12 pr-16 py-3 text-sm bg-orange-50/60 border border-orange-200 rounded-2xl placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-200 focus:border-orange-500 transition-all">
-                    <kbd class="hidden sm:block absolute right-4 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-stone-400 border border-stone-200 rounded-md px-1.5 py-0.5 bg-white">/</kbd>
+                        class="w-full pl-12 pr-16 py-3 text-sm bg-orange-50/60 border border-orange-200 rounded-2xl placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-200/70 focus:border-orange-500 transition-all">
+                    <kbd class="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-stone-400 border border-stone-200 rounded-md px-1.5 py-0.5 bg-white items-center justify-center h-6 min-w-[22px]">/</kbd>
                 </div>
 
                 <div class="flex items-center gap-2">
                     <label for="sort-select" class="sr-only">Urutkan</label>
-                    <select id="sort-select" class="flex-1 md:flex-none px-4 py-3 text-sm font-semibold text-stone-700 bg-orange-50/60 border border-orange-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-orange-200 focus:border-orange-500 cursor-pointer">
+                    <select id="sort-select" class="flex-1 md:flex-none px-4 py-3 text-sm font-semibold text-stone-700 bg-orange-50/60 border border-orange-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-orange-200/70 focus:border-orange-500 cursor-pointer transition-all">
                         <option value="default">Urutan awal</option>
                         <option value="price-asc">Harga termurah</option>
                         <option value="price-desc">Harga termahal</option>
@@ -118,7 +177,7 @@
                         </button>
                     @endforeach
                 </div>
-                <p id="result-count" class="shrink-0 text-xs font-medium text-stone-500" aria-live="polite"></p>
+                <p id="result-count" class="shrink-0 text-xs font-semibold text-orange-700 bg-orange-50 border border-orange-100 px-3 py-1.5 rounded-full" aria-live="polite"></p>
             </div>
         </section>
 
@@ -131,10 +190,11 @@
                         $searchBlob = \Illuminate\Support\Str::lower(
                             $product->nama_barang . ' ' . ($product->user->name ?? '') . ' ' . ($product->titik_lokasi ?? '') . ' ' . $catLabel($product)
                         );
+                        $sellerName = $product->user->name ?? 'Mahasiswa';
                     @endphp
                     <a
                         href="{{ route('mahasiswa.toko.show', $product->id) }}"
-                        class="product-card spot group relative bg-white rounded-3xl ring-1 ring-orange-100 overflow-hidden shadow-sm hover:shadow-xl hover:shadow-orange-200/60 hover:ring-orange-300 hover:-translate-y-1.5 transition-all duration-300 flex flex-col"
+                        class="product-card spot group relative bg-white rounded-3xl ring-1 ring-orange-100 overflow-hidden shadow-sm hover:shadow-2xl hover:shadow-orange-300/40 hover:ring-orange-300 hover:-translate-y-2 transition-all duration-300 flex flex-col"
                         data-index="{{ $loop->index }}"
                         data-name="{{ \Illuminate\Support\Str::lower($product->nama_barang) }}"
                         data-price="{{ (int) $product->harga }}"
@@ -142,60 +202,72 @@
                         data-video="{{ $hasVideo ? '1' : '0' }}"
                         data-search="{{ $searchBlob }}"
                     >
-                        <div class="relative aspect-square bg-orange-50/50 overflow-hidden">
+                        <div class="card-img relative aspect-square bg-gradient-to-br from-orange-50 to-amber-50/60 overflow-hidden">
                             @if($product->foto)
                                 <img
                                     src="{{ asset('storage/' . $product->foto) }}"
                                     alt="{{ $product->nama_barang }}"
                                     loading="lazy"
-                                    class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                    class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                                 >
                             @else
-                                <div class="w-full h-full flex flex-col items-center justify-center text-orange-300 gap-1">
-                                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <div class="w-full h-full flex flex-col items-center justify-center text-orange-300 gap-1.5">
+                                    <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                     </svg>
-                                    <span class="text-[11px] text-stone-400">Tidak ada foto</span>
+                                    <span class="text-[11px] text-stone-400 font-medium">Tidak ada foto</span>
                                 </div>
                             @endif
 
-                            <span class="absolute top-2.5 left-2.5 px-2.5 py-1 text-[10px] font-bold bg-white/90 backdrop-blur text-orange-600 rounded-full shadow-sm max-w-[80%] truncate">
+                            <!-- gradient bawah saat hover -->
+                            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-orange-950/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+
+                            <!-- badge kategori -->
+                            <span class="absolute top-2.5 left-2.5 px-2.5 py-1 text-[10px] font-bold bg-white/95 backdrop-blur text-orange-600 rounded-full shadow-sm max-w-[75%] truncate ring-1 ring-orange-100">
                                 {{ $catLabel($product) }}
                             </span>
 
+                            <!-- badge video -->
                             @if($hasVideo)
-                                <span class="absolute bottom-2.5 right-2.5 px-2 py-1 text-[10px] font-bold bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-full shadow-md inline-flex items-center gap-1">
-                                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
-                                    Video
+                                <span class="absolute top-2.5 right-2.5 w-7 h-7 text-white rounded-full shadow-md inline-flex items-center justify-center bg-gradient-to-br from-orange-500 to-amber-500 ring-2 ring-white/60">
+                                    <svg class="w-3.5 h-3.5 ml-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
                                 </span>
                             @endif
 
-                            <!-- Muncul saat disorot -->
-                            <div class="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-orange-950/70 to-transparent translate-y-full group-hover:translate-y-0 transition-transform duration-300 hidden sm:block">
-                                <span class="text-xs font-semibold text-white">Lihat detail</span>
+                            <!-- CTA hover -->
+                            <div class="absolute inset-x-0 bottom-0 p-3 translate-y-full group-hover:translate-y-0 transition-transform duration-300 hidden sm:block">
+                                <span class="flex items-center justify-center gap-1.5 w-full bg-white text-orange-600 text-xs font-bold py-2 rounded-full shadow-lg">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                    Lihat detail
+                                </span>
                             </div>
                         </div>
 
-                        <div class="p-3.5 flex-1 flex flex-col justify-between gap-3">
+                        <div class="p-3.5 flex-1 flex flex-col justify-between gap-3 bg-white">
                             <div>
-                                <h2 class="text-sm font-semibold text-stone-800 group-hover:text-orange-600 line-clamp-2 leading-snug transition-colors">
+                                <h2 class="text-sm font-semibold text-stone-800 group-hover:text-orange-600 line-clamp-2 leading-snug transition-colors min-h-[2.5rem]">
                                     {{ $product->nama_barang }}
                                 </h2>
-                                <p class="font-display text-base sm:text-lg font-extrabold text-orange-600 mt-1">
-                                    Rp {{ number_format($product->harga, 0, ',', '.') }}
-                                </p>
+                                <div class="flex items-baseline gap-1 mt-1.5">
+                                    <span class="text-[11px] font-semibold text-orange-500/80">Rp</span>
+                                    <span class="font-display text-base sm:text-lg font-extrabold text-orange-600 tabular-nums leading-none">
+                                        {{ number_format($product->harga, 0, ',', '.') }}
+                                    </span>
+                                </div>
                             </div>
 
-                            <div class="pt-2.5 border-t border-orange-100 space-y-1 text-[11px] text-stone-500">
-                                <div class="flex items-center gap-1.5 truncate">
-                                    <svg class="w-3.5 h-3.5 text-orange-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                                    <span class="truncate">{{ $product->user->name ?? 'Mahasiswa' }}</span>
+                            <div class="pt-2.5 border-t border-orange-100 flex items-center justify-between gap-2 text-[11px] text-stone-500">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <span class="w-5 h-5 rounded-full bg-gradient-to-br from-orange-400 to-amber-500 text-white text-[9px] font-extrabold flex items-center justify-center shrink-0 shadow-sm">
+                                        {{ strtoupper(mb_substr($sellerName, 0, 1)) }}
+                                    </span>
+                                    <span class="truncate">{{ $sellerName }}</span>
                                 </div>
                                 @if($product->titik_lokasi)
-                                    <div class="flex items-center gap-1.5 truncate text-stone-400">
-                                        <svg class="w-3.5 h-3.5 text-amber-500/80 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                    <span class="inline-flex items-center gap-1 shrink-0 text-stone-400 max-w-[45%]">
+                                        <svg class="w-3 h-3 text-amber-500/80 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                                         <span class="truncate">{{ $product->titik_lokasi }}</span>
-                                    </div>
+                                    </span>
                                 @endif
                             </div>
                         </div>
@@ -205,47 +277,51 @@
         @endif
 
         <!-- KOSONG (dari server atau dari filter) -->
-        <div id="empty-state" class="{{ $products->count() > 0 ? 'hidden' : '' }} text-center py-14 px-6 bg-white rounded-3xl ring-1 ring-orange-100 shadow-sm">
-            <div class="mx-auto w-14 h-14 rounded-2xl bg-orange-100 text-orange-500 flex items-center justify-center">
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
-            </div>
-            @if($products->count() === 0)
-                @if(request('search') || request('category'))
-                    <p class="font-display text-lg font-bold text-stone-800 mt-4">Barang tidak ditemukan untuk "{{ request('search') }}".</p>
-                    <p class="text-sm text-stone-500 mt-1">
-                        Coba kata kunci lain atau
-                        <a href="{{ route('mahasiswa.dashboard') }}" class="text-orange-600 hover:underline font-semibold">tampilkan semua barang</a>.
-                    </p>
+        <div id="empty-state" class="{{ $products->count() > 0 ? 'hidden' : '' }} relative overflow-hidden text-center py-16 px-6 bg-white rounded-3xl ring-1 ring-orange-100 shadow-sm">
+            <div class="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-orange-100/60 blur-3xl"></div>
+            <div class="pointer-events-none absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-amber-100/60 blur-3xl"></div>
+            <div class="relative">
+                <div class="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-100 to-amber-100 text-orange-500 flex items-center justify-center shadow-inner">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                </div>
+                @if($products->count() === 0)
+                    @if(request('search') || request('category'))
+                        <p class="font-display text-lg font-bold text-stone-800 mt-4">Barang tidak ditemukan untuk "{{ request('search') }}".</p>
+                        <p class="text-sm text-stone-500 mt-1">
+                            Coba kata kunci lain atau
+                            <a href="{{ route('mahasiswa.dashboard') }}" class="text-orange-600 hover:underline font-semibold">tampilkan semua barang</a>.
+                        </p>
+                    @else
+                        <p class="font-display text-lg font-bold text-stone-800 mt-4">Belum ada barang yang dijual.</p>
+                        <p class="text-sm text-stone-500 mt-1">Barang baru akan muncul di sini setelah disetujui admin.</p>
+                    @endif
                 @else
-                    <p class="font-display text-lg font-bold text-stone-800 mt-4">Belum ada barang yang dijual.</p>
-                    <p class="text-sm text-stone-500 mt-1">Barang baru akan muncul di sini setelah disetujui admin.</p>
+                    <p class="font-display text-lg font-bold text-stone-800 mt-4">Tidak ada barang yang cocok dengan saringanmu.</p>
+                    <p class="text-sm text-stone-500 mt-1">Ubah kata kunci atau kategori, lalu coba lagi.</p>
+                    <button type="button" id="clear-filters"
+                        class="mt-5 px-5 py-2.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-white text-sm font-bold shadow-md shadow-orange-300/50 hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer">
+                        Hapus semua saringan
+                    </button>
                 @endif
-            @else
-                <p class="font-display text-lg font-bold text-stone-800 mt-4">Tidak ada barang yang cocok dengan saringanmu.</p>
-                <p class="text-sm text-stone-500 mt-1">Ubah kata kunci atau kategori, lalu coba lagi.</p>
-                <button type="button" id="clear-filters"
-                    class="mt-5 px-5 py-2.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-white text-sm font-bold shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer">
-                    Hapus semua saringan
-                </button>
-            @endif
+            </div>
         </div>
 
         @if($products->count() > 0)
             <!-- PINDAH BATCH -->
-            <div id="batch-nav" class="pt-2 pb-2 flex flex-col items-center justify-center gap-2.5">
+            <div id="batch-nav" class="pt-3 pb-2 flex flex-col items-center justify-center gap-2.5">
                 <button
                     type="button"
                     id="catalog-refresh-up-btn"
                     title="Tampilkan produk lainnya"
                     aria-label="Tampilkan produk lainnya"
-                    class="w-14 h-14 rounded-full bg-gradient-to-br from-orange-400 via-orange-500 to-amber-600 hover:from-amber-400 hover:via-orange-500 hover:to-orange-600 text-white shadow-lg shadow-orange-300/60 hover:shadow-xl hover:scale-105 active:scale-95 flex items-center justify-center transition-all duration-300 cursor-pointer group disabled:opacity-40 disabled:pointer-events-none"
+                    class="w-14 h-14 rounded-full bg-gradient-to-br from-orange-400 via-orange-500 to-amber-600 hover:from-amber-400 hover:via-orange-500 hover:to-orange-600 text-white shadow-lg shadow-orange-300/60 hover:shadow-xl hover:scale-105 active:scale-95 flex items-center justify-center transition-all duration-300 cursor-pointer group disabled:opacity-40 disabled:pointer-events-none disabled:cursor-not-allowed"
                 >
-                    <svg id="catalog-refresh-up-icon" class="w-6 h-6 transition-transform duration-500 group-hover:-translate-y-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg id="catalog-refresh-up-icon" class="w-6 h-6 transition-transform duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 10l7-7m0 0l7 7m-7-7v18" />
                     </svg>
                 </button>
                 <div id="batch-dots" class="flex items-center gap-1.5" aria-hidden="true"></div>
-                <span id="catalog-batch-info" class="text-xs text-stone-500"></span>
+                <span id="catalog-batch-info" class="text-xs text-stone-500 font-medium"></span>
             </div>
         @endif
     </div>
@@ -257,7 +333,7 @@
             const grid = document.getElementById('catalog-grid');
             if (!grid) return;
 
-            const PER_PAGE = 30; // 6 kolom x 5 baris
+            const PER_PAGE = 30;
             const cards = Array.from(grid.querySelectorAll('.product-card'));
             const input = document.getElementById('quick-filter');
             const sortSel = document.getElementById('sort-select');
@@ -279,7 +355,6 @@
                 large: 'grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5'
             };
 
-            // Gaya chip & tombol kepadatan
             const chipBase = 'chip shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ';
             const chipOn = 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md shadow-orange-300/50';
             const chipOff = 'bg-orange-50 text-orange-700 hover:bg-orange-100';
@@ -331,7 +406,6 @@
 
                 grid.className = gridClasses[state.density];
 
-                // Susun ulang: yang tampil lebih dulu (urut), sisanya disembunyikan
                 visible.forEach(function (card, i) {
                     card.classList.remove('hidden', 'card-in');
                     void card.offsetWidth;
@@ -366,7 +440,6 @@
                 paintChips();
             }
 
-            // Saring langsung saat mengetik
             let timer;
             input.addEventListener('input', function () {
                 clearTimeout(timer);
@@ -399,7 +472,6 @@
                 });
             }
 
-            // Pintasan keyboard: "/" untuk fokus, Esc untuk mengosongkan
             document.addEventListener('keydown', function (e) {
                 const typing = /^(input|textarea|select)$/i.test(document.activeElement.tagName);
                 if (e.key === '/' && !typing) { e.preventDefault(); input.focus(); }
@@ -408,7 +480,6 @@
                 }
             });
 
-            // Panah ke atas: batch berikutnya
             refreshBtn.addEventListener('click', function () {
                 rotation += 360;
                 if (refreshIcon) refreshIcon.style.transform = 'rotate(' + rotation + 'deg)';
@@ -417,7 +488,6 @@
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             });
 
-            // Sorotan kursor pada kartu
             grid.addEventListener('pointermove', function (e) {
                 const card = e.target.closest('.product-card');
                 if (!card) return;
@@ -426,7 +496,6 @@
                 card.style.setProperty('--my', (e.clientY - r.top) + 'px');
             });
 
-            // Hitung naik angka banner
             if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 document.querySelectorAll('[data-countup]').forEach(function (el) {
                     const target = parseInt(el.dataset.countup, 10);

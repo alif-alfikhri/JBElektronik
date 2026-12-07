@@ -17,9 +17,77 @@
     ];
 @endphp
 
+<style>
+    /* Tab shine sweep saat aktif */
+    @keyframes adminTabShine {
+        0%, 70% { transform: translateX(-150%) skewX(-20deg); opacity: 0; }
+        75%     { opacity: .35; }
+        100%    { transform: translateX(280%) skewX(-20deg); opacity: 0; }
+    }
+    .admin-nav-btn.is-active::after {
+        content: "";
+        position: absolute;
+        top: 0; left: 0; bottom: 0;
+        width: 60%;
+        background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.5) 50%, transparent 70%);
+        animation: adminTabShine 5s ease-in-out infinite;
+        pointer-events: none;
+        border-radius: inherit;
+    }
+
+    /* Underline slide untuk tab non-aktif */
+    .admin-nav-btn:not(.is-active)::before {
+        content: "";
+        position: absolute;
+        bottom: 6px; left: 50%;
+        width: 0; height: 2px;
+        background: linear-gradient(90deg, #3b82f6, #06b6d4);
+        border-radius: 999px;
+        transform: translateX(-50%);
+        transition: width .35s cubic-bezier(.22,1,.36,1);
+        opacity: .9;
+    }
+    .admin-nav-btn:not(.is-active):hover::before { width: 40%; }
+
+    /* Badge pulse lembut */
+    @keyframes adminBadgePulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, .55); }
+        60%      { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
+    }
+    .admin-badge-count { animation: adminBadgePulse 2.4s ease-out infinite; }
+
+    /* Logo glow */
+    .admin-logo-glow {
+        transition: opacity .4s ease, transform .4s ease;
+    }
+    .group:hover .admin-logo-glow { opacity: 1; transform: scale(1.1); }
+
+    /* Logout shine */
+    .logout-shine::after {
+        content: "";
+        position: absolute; inset: 0;
+        background: linear-gradient(110deg, transparent 40%, rgba(255,255,255,.35) 50%, transparent 60%);
+        transform: translateX(-110%);
+        transition: transform .8s cubic-bezier(.22,1,.36,1);
+        pointer-events: none;
+    }
+    .logout-shine:hover::after { transform: translateX(110%); }
+
+    #admin-header-nav::-webkit-scrollbar { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+        .admin-nav-btn.is-active::after,
+        .admin-badge-count { animation: none !important; }
+        .admin-nav-btn:not(.is-active)::before { transition: none !important; }
+    }
+</style>
+
 <header id="admin-header" class="sticky top-0 z-50 py-3">
     <div class="container mx-auto px-3 sm:px-6">
-        <div id="admin-header-pill" class="max-w-5xl mx-auto flex items-center gap-2 sm:gap-3 rounded-full bg-white/85 backdrop-blur-xl ring-1 ring-blue-950/10 shadow-lg shadow-blue-950/10 pl-1.5 pr-2 sm:pr-3 py-1.5 transition-shadow duration-300">
+        <div id="admin-header-pill" class="relative max-w-5xl mx-auto flex items-center gap-2 sm:gap-3 rounded-full bg-white/85 backdrop-blur-xl ring-1 ring-blue-950/10 shadow-lg shadow-blue-950/10 pl-1.5 pr-2 sm:pr-3 py-1.5 transition-shadow duration-300">
+
+            <!-- Top accent line -->
+            <span class="pointer-events-none absolute inset-x-20 -top-px h-px bg-gradient-to-r from-transparent via-blue-500/70 to-transparent" aria-hidden="true"></span>
 
             <!-- Logo -->
             <a
@@ -28,12 +96,13 @@
                 data-admin-tab-index="0"
                 title="Ringkasan Dashboard Admin"
                 aria-label="Ringkasan Dashboard Admin"
-                class="group w-11 h-11 rounded-full bg-gradient-to-br from-slate-900 via-blue-950 to-blue-900 hover:from-blue-950 hover:to-blue-800 flex items-center justify-center shrink-0 shadow-md transition-all overflow-hidden"
+                class="group relative w-11 h-11 rounded-full bg-gradient-to-br from-slate-900 via-blue-950 to-blue-900 hover:from-blue-950 hover:to-blue-800 flex items-center justify-center shrink-0 shadow-md shadow-blue-950/30 transition-all overflow-hidden ring-1 ring-white/20"
             >
-                <img src="{{ asset('images/logosaja.png') }}" alt="Logo Jualin" class="w-6 h-6 object-contain transition-transform duration-500 group-hover:rotate-12 group-hover:scale-110">
+                <span class="admin-logo-glow pointer-events-none absolute inset-0 rounded-full bg-blue-500/50 blur-lg -z-10 opacity-0" aria-hidden="true"></span>
+                <img src="{{ asset('images/logosaja.png') }}" alt="Logo Jualin" class="w-6 h-6 object-contain transition-transform duration-500 group-hover:rotate-12 group-hover:scale-110 relative">
             </a>
 
-            <!-- Navigasi tab (kelas & atribut data dipakai skrip dashboard) -->
+            <!-- Navigasi tab -->
             <nav id="admin-header-nav" class="flex flex-1 items-center gap-1 sm:gap-1.5 overflow-x-auto" role="navigation" aria-label="Navigasi Admin" style="scrollbar-width:none">
                 @foreach($adminTabs as $tab)
                     <a
@@ -42,15 +111,16 @@
                         data-admin-tab-index="{{ $tab['index'] }}"
                         title="{{ $tab['title'] }} (tekan {{ $tab['index'] + 1 }})"
                         aria-label="{{ $tab['title'] }}"
-                        class="admin-nav-btn inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm whitespace-nowrap transition-all duration-300 {{ $loop->first ? 'bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white font-semibold shadow-xs' : 'text-slate-900 font-medium hover:bg-blue-50/80 hover:text-blue-950' }}"
+                        @if($loop->first) aria-current="page" @endif
+                        class="admin-nav-btn relative overflow-hidden inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm whitespace-nowrap transition-all duration-300 {{ $loop->first ? 'is-active bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white font-semibold shadow-xs' : 'text-slate-900 font-medium hover:bg-blue-50/80 hover:text-blue-950' }}"
                     >
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 shrink-0 transition-transform duration-300 group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $tab['icon'] }}" />
                         </svg>
                         <span class="hidden sm:inline">{{ $tab['label'] }}</span>
 
                         @if($tab['key'] === 'laporan' && $pendingReportsHeaderCount > 0)
-                            <span class="admin-badge-count px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white">
+                            <span class="admin-badge-count px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white tabular-nums">
                                 {{ $pendingReportsHeaderCount }}
                             </span>
                         @endif
@@ -58,10 +128,16 @@
                 @endforeach
             </nav>
 
-            <!-- Jam WIB -->
-            <div class="hidden lg:flex flex-col items-end leading-tight shrink-0 pr-1" aria-live="off">
-                <span id="admin-clock-time" class="font-display text-sm font-bold text-slate-900 tabular-nums">--.--</span>
-                <span id="admin-clock-date" class="text-[11px] text-slate-500">WIB</span>
+            <!-- Jam WIB dengan live dot -->
+            <div class="hidden lg:flex items-center gap-3 shrink-0 pr-1 pl-2 border-l border-blue-950/10" aria-live="off">
+                <span class="relative flex w-2 h-2" aria-hidden="true">
+                    <span class="absolute inset-0 rounded-full bg-emerald-500 animate-ping opacity-60"></span>
+                    <span class="relative w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-emerald-200/60"></span>
+                </span>
+                <div class="flex flex-col items-end leading-tight">
+                    <span id="admin-clock-time" class="font-display text-sm font-bold text-slate-900 tabular-nums">--.--</span>
+                    <span id="admin-clock-date" class="text-[11px] text-slate-500">WIB</span>
+                </div>
             </div>
 
             <!-- Logout -->
@@ -71,12 +147,12 @@
                     type="submit"
                     title="Logout"
                     aria-label="Logout"
-                    class="inline-flex items-center gap-2 bg-gradient-to-r from-red-600 via-red-500 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-full shadow-md shadow-red-300/40 hover:-translate-y-0.5 transition-all cursor-pointer"
+                    class="logout-shine relative overflow-hidden inline-flex items-center gap-2 bg-gradient-to-r from-red-600 via-red-500 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-full shadow-md shadow-red-300/40 hover:-translate-y-0.5 hover:shadow-lg transition-all cursor-pointer"
                 >
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-4 h-4 shrink-0 relative" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1" />
                     </svg>
-                    <span class="hidden md:inline">Logout</span>
+                    <span class="hidden md:inline relative">Logout</span>
                 </button>
             </form>
         </div>
@@ -89,26 +165,13 @@
         if (!navButtons.length) return;
 
         const activeClasses = [
-            'bg-gradient-to-r',
-            'from-slate-900',
-            'via-blue-950',
-            'to-blue-900',
-            'text-white',
-            'font-semibold',
-            'shadow-xs'
+            'bg-gradient-to-r', 'from-slate-900', 'via-blue-950', 'to-blue-900',
+            'text-white', 'font-semibold', 'shadow-xs'
         ];
-
         const inactiveClasses = [
-            'text-slate-900',
-            'font-medium',
-            'hover:bg-blue-50/80',
-            'hover:text-blue-950'
+            'text-slate-900', 'font-medium', 'hover:bg-blue-50/80', 'hover:text-blue-950'
         ];
-
-        const legacyDarkClasses = [
-            'bg-slate-900',
-            'hover:bg-slate-100'
-        ];
+        const legacyDarkClasses = ['bg-slate-900', 'hover:bg-slate-100'];
 
         const hashToIndex = {
             '#ringkasan': 0,
@@ -126,29 +189,23 @@
                 const isActive = btnIndex === activeIndex;
                 const badge = btn.querySelector('.admin-badge-count');
 
+                // Toggle is-active (dipakai CSS untuk shine/underline)
+                btn.classList.toggle('is-active', isActive);
+                if (isActive) btn.setAttribute('aria-current', 'page');
+                else btn.removeAttribute('aria-current');
+
                 btn.classList.remove(...activeClasses, ...inactiveClasses, ...legacyDarkClasses);
 
-                if (isActive) {
-                    btn.classList.add(...activeClasses);
-                } else {
-                    btn.classList.add(...inactiveClasses);
-                }
+                if (isActive) btn.classList.add(...activeClasses);
+                else          btn.classList.add(...inactiveClasses);
 
                 if (badge) {
                     badge.classList.remove(
-                        'bg-white',
-                        'text-blue-950',
-                        'bg-gradient-to-r',
-                        'from-slate-900',
-                        'via-blue-950',
-                        'to-blue-900',
-                        'text-white'
+                        'bg-white', 'text-blue-950',
+                        'bg-gradient-to-r', 'from-slate-900', 'via-blue-950', 'to-blue-900', 'text-white'
                     );
-                    if (isActive) {
-                        badge.classList.add('bg-white', 'text-blue-950');
-                    } else {
-                        badge.classList.add('bg-gradient-to-r', 'from-slate-900', 'via-blue-950', 'to-blue-900', 'text-white');
-                    }
+                    if (isActive) badge.classList.add('bg-white', 'text-blue-950');
+                    else badge.classList.add('bg-gradient-to-r', 'from-slate-900', 'via-blue-950', 'to-blue-900', 'text-white');
                 }
             });
         }
@@ -174,7 +231,7 @@
             syncHeaderActiveState(getIndexFromHash());
         });
 
-        // Bayangan lebih tegas saat halaman di-scroll
+        // Shadow saat scroll
         const pill = document.getElementById('admin-header-pill');
         window.addEventListener('scroll', function () {
             if (!pill) return;
@@ -182,7 +239,7 @@
             pill.classList.toggle('shadow-blue-950/20', window.scrollY > 10);
         }, { passive: true });
 
-        // Jam WIB di kanan header
+        // Jam WIB
         const timeEl = document.getElementById('admin-clock-time');
         const dateEl = document.getElementById('admin-clock-date');
         function tick() {
@@ -194,7 +251,7 @@
         tick();
         setInterval(tick, 20000);
 
-        // Pintasan keyboard: tekan 1-5 untuk pindah tab (tidak aktif saat mengetik)
+        // Pintasan keyboard 1-5
         document.addEventListener('keydown', function (e) {
             if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
             if (/^(input|textarea|select)$/i.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
