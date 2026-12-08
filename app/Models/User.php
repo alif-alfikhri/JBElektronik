@@ -11,6 +11,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 #[Fillable([
+    'google_id',
     'code',
     'name',
     'email',
@@ -51,6 +52,11 @@ class User extends Authenticatable
                 ])->saveQuietly();
             }
         });
+    }
+
+    public function isProfileComplete(): bool
+    {
+        return !empty($this->no_whatsapp);
     }
 
     public function isSuspended(): bool

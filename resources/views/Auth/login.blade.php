@@ -114,12 +114,6 @@
                 <span>{{ session('success') }}</span>
             </div>
         @endif
-        @if ($errors->any())
-            <div class="mt-5 flex items-start gap-2.5 p-3.5 rounded-2xl bg-red-50 ring-1 ring-red-200 text-red-600 text-sm font-medium">
-                <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
-                <span>{{ $errors->first() }}</span>
-            </div>
-        @endif
 
         <form action="{{ route('login.post') }}" method="POST" class="mt-6 space-y-4">
             @csrf
@@ -133,11 +127,23 @@
             </div>
 
             <div>
-                <label for="password" class="block text-sm font-semibold text-stone-700 mb-1.5">Password</label>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <label for="password" class="block text-sm font-semibold text-stone-700 shrink-0">Password</label>
+                    @if ($errors->any())
+                        <span id="login-error-text" class="inline-flex items-center gap-1 text-xs font-medium text-red-600 text-right">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
+                            @if (session('login_lockout_seconds'))
+                                <span>Tunggu <strong id="login-countdown" class="tabular-nums">{{ session('login_lockout_seconds') }}</strong> detik</span>
+                            @else
+                                <span>{{ $errors->first() }}</span>
+                            @endif
+                        </span>
+                    @endif
+                </div>
                 <div class="field-wrap relative">
                     <svg class="field-icon w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                     <input type="password" name="password" id="password" required placeholder="Masukkan password"
-                        class="w-full pl-12 pr-12 py-3 text-sm bg-orange-50/40 border border-orange-200 rounded-2xl placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-200/70 focus:border-orange-500 transition-all">
+                        class="w-full pl-12 pr-12 py-3 text-sm bg-orange-50/40 border {{ $errors->any() ? 'border-red-300 focus:border-red-500 focus:ring-red-200/70' : 'border-orange-200 focus:border-orange-500 focus:ring-orange-200/70' }} rounded-2xl placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-4 transition-all">
                     <button type="button" data-toggle="password" aria-label="Tampilkan password"
                         class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-xl text-stone-400 hover:text-orange-600 hover:bg-orange-100 flex items-center justify-center transition-colors cursor-pointer">
                         <svg class="w-5 h-5" data-eye="on" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
@@ -152,9 +158,9 @@
                 </label>
             </div>
 
-            <button type="submit"
-                class="btn-shine w-full py-3.5 px-4 bg-gradient-to-r from-orange-500 via-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold rounded-2xl shadow-lg shadow-orange-300/60 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer relative">
-                <span class="relative">Masuk</span>
+            <button type="submit" id="login-submit-btn"
+                class="btn-shine w-full py-3.5 px-4 bg-gradient-to-r from-orange-500 via-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold rounded-2xl shadow-lg shadow-orange-300/60 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer relative disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0">
+                <span id="login-submit-label" class="relative">Masuk</span>
             </button>
         </form>
 
@@ -162,6 +168,17 @@
             <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-orange-100"></div></div>
             <div class="relative flex justify-center"><span class="px-3 bg-white text-xs text-stone-400 font-medium uppercase tracking-widest">atau</span></div>
         </div>
+
+        <a href="{{ route('auth.google') }}"
+           class="w-full py-3 px-4 mb-5 bg-white hover:bg-orange-50/60 text-stone-700 font-semibold text-sm rounded-2xl border border-orange-200 shadow-xs hover:shadow-md transition-all flex items-center justify-center gap-3">
+            <svg class="w-5 h-5" viewBox="0 0 24 24">
+                <path fill="#EA4335" d="M12 5.04c1.94 0 3.51.68 4.75 1.81l3.51-3.51C18.12 1.38 15.32 0 12 0 7.31 0 3.25 2.69 1.28 6.62l4.08 3.17C6.33 6.95 8.94 5.04 12 5.04z"/>
+                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.88 3.01c2.26-2.09 3.54-5.17 3.54-8.83z"/>
+                <path fill="#FBBC05" d="M5.36 14.21A7.12 7.12 0 0 1 4.98 12c0-.77.14-1.51.38-2.21L1.28 6.62A11.97 11.97 0 0 0 0 12c0 1.94.46 3.77 1.28 5.38l4.08-3.17z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.95-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.07 1.16-3.06 0-5.67-1.91-6.64-4.53l-4.08 3.17C3.25 21.31 7.31 24 12 24z"/>
+            </svg>
+            <span>Masuk dengan Google Kampus</span>
+        </a>
 
         <p class="text-sm text-stone-600 text-center">
             Belum punya akun?
@@ -177,10 +194,38 @@
             const show = input.type === 'password';
             input.type = show ? 'text' : 'password';
             btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
-            // swap icon
             const icon = btn.querySelector('svg[data-eye]');
             if (icon) icon.style.opacity = show ? '.5' : '1';
         });
     });
+
+    // Hitung mundur lockout jika salah login 3x dalam 1 menit
+    const lockoutSeconds = @json((int) session('login_lockout_seconds', 0));
+    if (lockoutSeconds > 0) {
+        let remaining = lockoutSeconds;
+        const submitBtn = document.getElementById('login-submit-btn');
+        const submitLabel = document.getElementById('login-submit-label');
+        const countdownEl = document.getElementById('login-countdown');
+        const errorText = document.getElementById('login-error-text');
+
+        const updateLockoutUI = () => {
+            if (remaining > 0) {
+                if (submitBtn) submitBtn.disabled = true;
+                if (submitLabel) submitLabel.textContent = `Coba lagi dalam ${remaining} detik`;
+                if (countdownEl) countdownEl.textContent = remaining;
+            } else {
+                if (submitBtn) submitBtn.disabled = false;
+                if (submitLabel) submitLabel.textContent = 'Masuk';
+                if (errorText) errorText.remove();
+                clearInterval(timer);
+            }
+        };
+
+        updateLockoutUI();
+        const timer = setInterval(() => {
+            remaining--;
+            updateLockoutUI();
+        }, 1000);
+    }
 </script>
 @endsection

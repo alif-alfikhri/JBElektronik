@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Laravel\Socialite\Facades\Socialite;
 
 class AuthController extends Controller
 {
@@ -15,7 +18,7 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
-    // Proses Login & Pengalihan Multi-Role
+    // Proses Login & Pengalihan Multi-Role (Maksimal 3x percobaan per 1 menit)
     public function login(Request $request)
     {
         $credentials = $request->validate([
@@ -23,7 +26,21 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
+        $throttleKey = Str::transliterate(Str::lower($request->input('email')) . '|' . $request->ip());
+        $maxAttempts = 3;
+        $decaySeconds = 60;
+
+        if (RateLimiter::tooManyAttempts($throttleKey, $maxAttempts)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return back()
+                ->withErrors(['email' => "Terlalu banyak percobaan login. Silakan coba lagi dalam {$seconds} detik."])
+                ->with('login_lockout_seconds', $seconds)
+                ->onlyInput('email');
+        }
+
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            RateLimiter::clear($throttleKey);
             $request->session()->regenerate();
 
             // Cek role pengguna untuk diarahkan ke dashboard masing-masing
@@ -34,9 +51,85 @@ class AuthController extends Controller
             return redirect()->intended(route('mahasiswa.dashboard'));
         }
 
+        RateLimiter::hit($throttleKey, $decaySeconds);
+
+        if (RateLimiter::tooManyAttempts($throttleKey, $maxAttempts)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return back()
+                ->withErrors(['email' => "Terlalu banyak percobaan login. Silakan coba lagi dalam {$seconds} detik."])
+                ->with('login_lockout_seconds', $seconds)
+                ->onlyInput('email');
+        }
+
+        $remaining = RateLimiter::remaining($throttleKey, $maxAttempts);
+
         return back()->withErrors([
-            'email' => 'Email atau password yang Anda masukkan salah.',
+            'email' => "Email atau password yang Anda masukkan salah. Sisa percobaan: {$remaining} kali.",
         ])->onlyInput('email');
+    }
+
+    // Redirect ke halaman login Google
+    public function redirectToGoogle()
+    {
+        return Socialite::driver('google')
+            ->with(['prompt' => 'select_account'])
+            ->redirect();
+    }
+
+    // Callback setelah memilih akun Google
+    public function handleGoogleCallback(Request $request)
+    {
+        try {
+            $googleUser = Socialite::driver('google')->user();
+        } catch (\Exception $e) {
+            return redirect()->route('login')->withErrors([
+                'email' => 'Gagal masuk dengan Google. Silakan coba lagi.',
+            ]);
+        }
+
+        $email = Str::lower((string) $googleUser->getEmail());
+        $domain = Str::after($email, '@');
+
+        // Wajib menggunakan email resmi kampus berdomain pcr.ac.id atau subdomainnya
+        if ($domain !== 'pcr.ac.id' && !Str::endsWith($domain, '.pcr.ac.id')) {
+            return redirect()->route('login')->withErrors([
+                'email' => 'Akun wajib menggunakan email resmi kampus berdomain pcr.ac.id.',
+            ]);
+        }
+
+        $user = User::where('google_id', $googleUser->getId())
+            ->orWhere('email', $email)
+            ->first();
+
+        if (!$user) {
+            $user = User::create([
+                'google_id' => $googleUser->getId(),
+                'name' => $googleUser->getName() ?: Str::before($email, '@'),
+                'email' => $email,
+                'password' => Hash::make(Str::random(24)),
+                'no_whatsapp' => null,
+                'role' => 'mahasiswa',
+            ]);
+        } elseif (empty($user->google_id)) {
+            $user->update(['google_id' => $googleUser->getId()]);
+        }
+
+        Auth::login($user, true);
+        $request->session()->regenerate();
+
+        if ($user->role === 'admin') {
+            return redirect()->route('admin.dashboard');
+        }
+
+        // Jika data belum lengkap (nomor WhatsApp kosong), arahkan ke halaman profil
+        if (!$user->isProfileComplete()) {
+            return redirect()
+                ->route('mahasiswa.profile.index')
+                ->with('warning', 'Akun Google berhasil terhubung! Silakan lengkapi Nomor WhatsApp Anda terlebih dahulu sebelum melihat katalog.');
+        }
+
+        return redirect()->route('mahasiswa.dashboard');
     }
 
     // Menampilkan halaman Registrasi

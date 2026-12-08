@@ -63,10 +63,6 @@
 
         :focus-visible { outline: 2px solid #ea580c; outline-offset: 2px; }
 
-        /* Custom scrollbar tipis untuk chips */
-        #chips::-webkit-scrollbar { height: 4px; }
-        #chips::-webkit-scrollbar-thumb { background: #fdba74; border-radius: 999px; }
-
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation: none !important; transition: none !important; }
             .reveal { opacity: 1; transform: none; }
@@ -148,8 +144,8 @@
                 <div class="pointer-events-none absolute -bottom-32 -left-24 w-96 h-96 rounded-full bg-orange-700/30 blur-3xl"></div>
                 <div class="pointer-events-none absolute -top-24 -right-20 w-80 h-80 rounded-full bg-amber-300/30 blur-3xl"></div>
 
-                <div class="relative mx-auto max-w-6xl px-5 sm:px-8 pt-28 pb-14 sm:pt-36 sm:pb-20 grid lg:grid-cols-12 gap-10 items-center">
-                    <div class="lg:col-span-6 hero-in">
+                <div class="relative mx-auto max-w-6xl px-5 sm:px-8 pt-28 pb-16 sm:pt-36 sm:pb-24">
+                    <div class="max-w-2xl hero-in">
                         <p class="inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur px-3.5 py-1.5 text-xs font-semibold ring-1 ring-white/30">
                             <span class="relative flex w-2 h-2">
                                 <span class="absolute inset-0 rounded-full bg-amber-200 animate-ping"></span>
@@ -217,36 +213,6 @@
                                 <p class="font-display text-2xl font-extrabold leading-none">100%</p>
                                 <p class="text-xs text-orange-100/80 mt-1">Dicek admin</p>
                             </div>
-                        </div>
-                    </div>
-
-                    <!-- KATALOG INTERAKTIF -->
-                    <div class="lg:col-span-6 hero-in relative">
-                        <!-- floating chips -->
-                        <div class="floaty absolute -top-4 -left-2 sm:-left-4 z-20 bg-white text-stone-800 rounded-2xl px-3 py-2 shadow-xl ring-1 ring-orange-100 text-xs font-semibold flex items-center gap-2" style="--rot:-6deg">
-                            <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                            </span>
-                            Sudah diverifikasi
-                        </div>
-                        <div class="floaty absolute -bottom-4 -right-2 sm:-right-4 z-20 bg-orange-950 text-white rounded-2xl px-3 py-2 shadow-xl text-xs font-semibold flex items-center gap-2" style="--rot:4deg; animation-delay:-3s">
-                            <span class="w-6 h-6 rounded-lg bg-white/10 text-amber-300 flex items-center justify-center">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                            </span>
-                            COD di kampus
-                        </div>
-
-                        <div class="relative rounded-3xl bg-white/95 text-stone-800 shadow-2xl shadow-orange-900/30 p-4 sm:p-5 ring-1 ring-white/60 backdrop-blur">
-                            <div class="flex items-center justify-between gap-2 mb-3">
-                                <p class="text-sm font-bold">Contoh tampilan katalog</p>
-                                <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 flex items-center gap-1">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                    Dicek admin
-                                </span>
-                            </div>
-                            <div id="chips" class="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1" role="tablist" aria-label="Kategori elektronik"></div>
-                            <div id="cards" class="grid grid-cols-2 gap-3 mt-2"></div>
-                            <p class="text-[11px] text-stone-400 mt-3">Data di atas hanya ilustrasi, bukan barang yang dijual.</p>
                         </div>
                     </div>
                 </div>
@@ -527,57 +493,6 @@
             glow.style.left = (e.clientX - r.left) + 'px';
             glow.style.top  = (e.clientY - r.top)  + 'px';
         });
-
-        // Katalog contoh
-        const catalog = {
-            'Laptop': [['Laptop 14 inci, RAM 8 GB', 'Rp 3.200.000', 'Baik'], ['Laptop gaming bekas 1 tahun', 'Rp 6.800.000', 'Sangat baik']],
-            'HP & Gadget': [['Smartphone 128 GB', 'Rp 2.100.000', 'Baik'], ['Tablet untuk catatan kuliah', 'Rp 1.700.000', 'Baik']],
-            'Mikrokontroler': [['Paket Arduino Uno + sensor', 'Rp 180.000', 'Lengkap'], ['Raspberry Pi 4 (4 GB)', 'Rp 950.000', 'Baik']],
-            'Jaringan': [['Router untuk praktikum jaringan', 'Rp 250.000', 'Baik'], ['Switch 8 port', 'Rp 320.000', 'Baik']],
-            'Periferal': [['Keyboard mekanikal', 'Rp 350.000', 'Baik'], ['Mouse nirkabel', 'Rp 90.000', 'Baik']]
-        };
-        const chips = document.getElementById('chips'), cards = document.getElementById('cards');
-        const icon = '<svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>';
-        const check = '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>';
-        function showCat(name) {
-            chips.querySelectorAll('button').forEach(b => {
-                const on = b.dataset.cat === name;
-                b.setAttribute('aria-selected', on);
-                b.className = 'shrink-0 px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all ' +
-                    (on ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md shadow-orange-300/50'
-                        : 'bg-orange-50 text-orange-700 hover:bg-orange-100');
-            });
-            cards.innerHTML = catalog[name].map(([n, p, k]) => `
-                <div class="swap-in tilt rounded-2xl bg-gradient-to-br from-orange-50 to-amber-50 ring-1 ring-orange-100 p-3.5 transition-transform duration-150 will-change-transform relative">
-                    <div class="h-20 rounded-xl bg-gradient-to-br from-orange-200 to-amber-200 text-orange-600 flex items-center justify-center relative overflow-hidden">
-                        <div class="absolute inset-0 dots opacity-40"></div>
-                        <span class="relative">${icon}</span>
-                    </div>
-                    <p class="text-sm font-semibold mt-3 leading-snug min-h-[2.5rem]">${n}</p>
-                    <div class="flex items-center justify-between mt-2">
-                        <span class="font-display font-extrabold text-orange-600">${p}</span>
-                        <span class="text-[11px] font-medium text-stone-500 inline-flex items-center gap-1">
-                            <span class="w-4 h-4 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">${check}</span>${k}
-                        </span>
-                    </div>
-                </div>`).join('');
-        }
-        Object.keys(catalog).forEach(name => {
-            const b = document.createElement('button');
-            b.type = 'button'; b.dataset.cat = name; b.textContent = name; b.setAttribute('role', 'tab');
-            b.addEventListener('click', () => showCat(name));
-            chips.appendChild(b);
-        });
-        showCat('Laptop');
-
-        // Tilt kartu
-        cards.addEventListener('pointermove', e => {
-            const c = e.target.closest('.tilt'); if (!c) return;
-            const r = c.getBoundingClientRect();
-            const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-            c.style.transform = `perspective(600px) rotateY(${x * 8}deg) rotateX(${-y * 8}deg)`;
-        });
-        cards.addEventListener('pointerout', e => { const c = e.target.closest('.tilt'); if (c) c.style.transform = ''; });
 
         // Stepper
         const steps = [
