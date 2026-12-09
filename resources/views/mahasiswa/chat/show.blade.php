@@ -66,8 +66,8 @@
 
 @push('styles')
     <style>
-        @keyframes bubbleIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
-        .bubble-in { animation: bubbleIn .35s cubic-bezier(.22, 1, .36, 1) both; }
+        @keyframes bubbleIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+        .bubble-in { animation: bubbleIn .3s cubic-bezier(.22, 1, .36, 1) both; }
 
         @keyframes sendWiggle {
             0%, 100% { transform: rotate(0deg) scale(1); }
@@ -207,12 +207,16 @@
                         @php
                             $isMe = $msg->sender_id === auth()->id();
                             $isRead = !empty($msg->read_at);
-                            $msgProductPhoto = $resolveProductPhoto($msg->product);
+                            $isDeleted = !empty($msg->deleted_at);
+                            $msgProductPhoto = !$isDeleted ? $resolveProductPhoto($msg->product) : null;
+                            $replyAuthor = $isMe ? 'Anda' : $displayPartnerName;
+                            $replySnippet = $msg->body ?: ($msg->product->nama_barang ?? 'Produk dilampirkan');
+                            $hasMenu = !$isDeleted && (!$isAdminPartner || $isMe);
                         @endphp
-                        <div class="bubble-in flex {{ $isMe ? 'justify-end' : 'justify-start' }}" style="animation-delay: {{ min($loop->index, 8) * 30 }}ms">
-                            <div class="max-w-[85%] sm:max-w-md space-y-1.5 {{ $isMe ? 'items-end' : 'items-start' }} flex flex-col">
+                        <div class="bubble-in flex {{ $isMe ? 'justify-end' : 'justify-start' }}" data-msg-id="{{ $msg->id }}" style="animation-delay: {{ min($loop->index, 8) * 20 }}ms">
+                            <div class="group/msg relative max-w-[85%] sm:max-w-md space-y-1 {{ $isMe ? 'items-end' : 'items-start' }} flex flex-col">
 
-                                @if($msg->product)
+                                @if(!$isDeleted && $msg->product)
                                     <a href="{{ route('mahasiswa.toko.show', $msg->product->id) }}"
                                        class="group w-full p-3 rounded-2xl bg-white ring-1 ring-orange-200 hover:ring-orange-400 hover:shadow-md transition-all flex items-center gap-3">
                                         @if($msgProductPhoto)
@@ -228,11 +232,58 @@
                                     </a>
                                 @endif
 
-                                @if($msg->body)
-                                    <div class="px-4 py-2.5 rounded-3xl text-sm leading-relaxed break-words whitespace-pre-line {{ $isMe ? 'bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 text-white rounded-br-md shadow-md shadow-orange-300/40' : 'bg-white ring-1 ring-orange-100 text-stone-800 rounded-bl-md shadow-sm' }}">{{ $msg->body }}</div>
+                                @if($isDeleted)
+                                    <div class="px-3.5 py-2 rounded-2xl text-xs sm:text-sm italic {{ $isMe ? 'bg-orange-50/90 text-orange-700/80 ring-1 ring-orange-200/80 rounded-br-md' : 'bg-stone-100/90 text-stone-500 ring-1 ring-stone-200/80 rounded-bl-md' }}">
+                                        Pesan telah dihapus
+                                    </div>
+                                @elseif($msg->body)
+                                    <div class="relative inline-flex flex-col max-w-full px-3.5 py-2 {{ $hasMenu ? 'pr-7' : '' }} rounded-2xl text-sm leading-relaxed break-words whitespace-pre-line {{ $isMe ? 'bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 text-white rounded-br-md shadow-md shadow-orange-300/40' : 'bg-white ring-1 ring-orange-100 text-stone-800 rounded-bl-md shadow-sm' }}">
+                                        @if($msg->replyTo)
+                                            @php
+                                                $rSender = $msg->replyTo->sender;
+                                                $rIsAdmin = ($rSender?->role ?? '') === 'admin' || ($rSender && method_exists($rSender, 'isAdmin') && $rSender->isAdmin());
+                                                $rAuthor = $msg->replyTo->sender_id === auth()->id() ? 'Anda' : ($rIsAdmin ? 'ADMIN JUALIN' : ($rSender?->name ?? 'Pengguna'));
+                                                $rText = !empty($msg->replyTo->deleted_at) ? 'Pesan telah dihapus' : ($msg->replyTo->body ?: ($msg->replyTo->product->nama_barang ?? 'Produk dilampirkan'));
+                                            @endphp
+                                            <div class="mb-1.5 px-2.5 py-1 rounded-lg text-xs border-l-2 {{ $isMe ? 'bg-orange-700/25 border-white/85 text-white/95' : 'bg-orange-50/90 border-orange-400 text-stone-700' }}">
+                                                <p class="font-bold text-[10px] {{ $isMe ? 'text-white' : 'text-orange-700' }}">{{ $rAuthor }}</p>
+                                                <p class="truncate mt-0.5 {{ !empty($msg->replyTo->deleted_at) ? 'italic opacity-80' : '' }}">{{ $rText }}</p>
+                                            </div>
+                                        @endif
+
+                                        <span>{{ $msg->body }}</span>
+
+                                        @if($hasMenu)
+                                            <button type="button" aria-label="Opsi pesan"
+                                                class="msg-menu-trigger opacity-0 group-hover/msg:opacity-100 focus:opacity-100 absolute top-1.5 right-1.5 w-5 h-5 rounded-full flex items-center justify-center transition-opacity cursor-pointer {{ $isMe ? 'text-white/85 hover:text-white hover:bg-black/15' : 'text-stone-400 hover:text-stone-700 hover:bg-stone-100' }}">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                                            </button>
+
+                                            <div class="msg-action-menu hidden absolute top-6 {{ $isMe ? 'right-0' : 'left-0' }} z-30 min-w-[96px] rounded-xl bg-white/95 backdrop-blur-md border border-orange-200/80 shadow-md shadow-orange-950/10 divide-y divide-orange-100/90 text-[11px] leading-none text-stone-700 overflow-hidden">
+                                                @if(!$isAdminPartner)
+                                                    <button type="button"
+                                                        data-reply-id="{{ $msg->id }}"
+                                                        data-reply-author="{{ $replyAuthor }}"
+                                                        data-reply-text="{{ \Illuminate\Support\Str::limit($replySnippet, 90) }}"
+                                                        class="reply-msg-btn w-full px-2.5 py-2 text-left font-semibold text-stone-700 hover:bg-orange-50 hover:text-orange-600 flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer">
+                                                        <svg class="w-3 h-3 shrink-0 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+                                                        <span>Reply</span>
+                                                    </button>
+                                                @endif
+                                                @if($isMe)
+                                                    <button type="button"
+                                                        data-delete-msg-url="{{ route('mahasiswa.chat.destroy', $msg->id) }}"
+                                                        class="delete-msg-btn w-full px-2.5 py-2 text-left font-semibold text-red-600 hover:bg-red-50 flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer">
+                                                        <svg class="w-3 h-3 shrink-0 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                                        <span>Delete</span>
+                                                    </button>
+                                                @endif
+                                            </div>
+                                        @endif
+                                    </div>
                                 @endif
 
-                                <div class="flex items-center gap-1 text-[10px] text-stone-400">
+                                <div class="flex items-center gap-1 text-[10px] text-stone-400 px-1">
                                     <span>{{ optional($msg->created_at)->format('H:i') }}</span>
                                     @if($isMe)
                                         <svg class="w-3.5 h-3.5 {{ $isRead ? 'text-orange-500' : 'text-stone-300' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -295,8 +346,19 @@
                 Pesan resmi dari Admin bersifat satu arah dan tidak dapat dibalas.
             </div>
         @else
+            <div id="reply-preview-bar" class="hidden px-4 sm:px-6 py-2.5 bg-orange-50/90 border-t border-orange-200 items-center justify-between gap-3 shrink-0">
+                <div class="min-w-0 border-l-4 border-orange-500 pl-2.5">
+                    <p id="reply-preview-author" class="text-[11px] font-bold text-orange-700 truncate"></p>
+                    <p id="reply-preview-text" class="text-xs text-stone-600 truncate"></p>
+                </div>
+                <button type="button" id="cancel-reply-btn" aria-label="Batalkan balasan" class="shrink-0 w-7 h-7 rounded-full bg-white ring-1 ring-orange-200 text-stone-500 hover:text-orange-700 flex items-center justify-center text-sm font-bold cursor-pointer">
+                    &times;
+                </button>
+            </div>
+
             <form id="chat-form" action="{{ route('mahasiswa.chat.store', $user->id) }}" method="POST" class="border-t border-orange-100 bg-white p-3 sm:p-4 space-y-2.5">
                 @csrf
+                <input type="hidden" id="reply-to-id-input" name="reply_to_id" value="">
                 @if($product)
                     <input type="hidden" id="attached-product-id" name="product_id" value="{{ $product->id }}">
                 @endif
@@ -429,6 +491,9 @@
         const chatBox = document.getElementById('chat-messages-container');
         const bottomBtn = document.getElementById('scroll-bottom-btn');
         const pollMessagesUrl = @json(route('mahasiswa.chat.poll', $user->id));
+        const deleteBaseUrl = @json(url('/chat/pesan'));
+        const partnerDisplayName = @json($displayPartnerName);
+        const isAdminPartner = @json($isAdminPartner);
         const csrfToken = @json(csrf_token());
 
         function escapeHtml(str) {
@@ -449,15 +514,130 @@
             bottomBtn.classList.toggle('pointer-events-none', !show);
         };
 
-        if (chatBox) {
+        function scrollToLatestInstant() {
+            if (!chatBox) return;
             chatBox.style.scrollBehavior = 'auto';
             chatBox.scrollTop = chatBox.scrollHeight;
-            chatBox.style.scrollBehavior = '';
+            requestAnimationFrame(() => {
+                chatBox.scrollTop = chatBox.scrollHeight;
+                chatBox.style.scrollBehavior = '';
+                syncBtn();
+            });
+        }
 
+        if (chatBox) {
+            scrollToLatestInstant();
+            window.addEventListener('load', scrollToLatestInstant);
             chatBox.addEventListener('scroll', syncBtn, { passive: true });
             bottomBtn?.addEventListener('click', () => chatBox.scrollTo({ top: chatBox.scrollHeight, behavior: 'smooth' }));
-            syncBtn();
         }
+
+        // ═══ Message Dropdown, Reply & Delete ═══
+        const replyInput = document.getElementById('reply-to-id-input');
+        const replyBar = document.getElementById('reply-preview-bar');
+        const replyAuthorEl = document.getElementById('reply-preview-author');
+        const replyTextEl = document.getElementById('reply-preview-text');
+        const cancelReplyBtn = document.getElementById('cancel-reply-btn');
+        const body = document.getElementById('chat-body');
+
+        function closeAllMessageMenus() {
+            chatBox?.querySelectorAll('.msg-action-menu').forEach(menu => {
+                menu.classList.add('hidden');
+                menu.classList.remove('bottom-7', 'top-7');
+            });
+        }
+
+        function positionMenuSmart(trigger, menu) {
+            if (!trigger || !menu || !chatBox) return;
+            const boxRect = chatBox.getBoundingClientRect();
+            const trigRect = trigger.getBoundingClientRect();
+            const spaceBelow = boxRect.bottom - trigRect.bottom;
+            const openUpward = spaceBelow < 96;
+
+            menu.classList.remove('top-6', 'bottom-6', 'top-7', 'bottom-7');
+            if (openUpward) {
+                menu.classList.add('bottom-6');
+            } else {
+                menu.classList.add('top-6');
+            }
+        }
+
+        function setReplyTarget(id, author, text) {
+            if (!replyInput || !replyBar) return;
+            replyInput.value = id || '';
+            if (replyAuthorEl) replyAuthorEl.textContent = 'Membalas ' + (author || '');
+            if (replyTextEl) replyTextEl.textContent = text || '';
+            replyBar.classList.toggle('hidden', !id);
+            replyBar.classList.toggle('flex', Boolean(id));
+            if (id && body) body.focus();
+        }
+
+        function clearReplyTarget() {
+            setReplyTarget('', '', '');
+        }
+
+        cancelReplyBtn?.addEventListener('click', clearReplyTarget);
+
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.msg-menu-trigger') && !e.target.closest('.msg-action-menu')) {
+                closeAllMessageMenus();
+            }
+        });
+
+        chatBox?.addEventListener('click', async function (e) {
+            const trigger = e.target.closest('.msg-menu-trigger');
+            if (trigger) {
+                e.stopPropagation();
+                const menu = trigger.parentElement?.querySelector('.msg-action-menu');
+                const willOpen = menu?.classList.contains('hidden');
+                closeAllMessageMenus();
+                if (menu && willOpen) {
+                    positionMenuSmart(trigger, menu);
+                    menu.classList.remove('hidden');
+                }
+                return;
+            }
+
+            const replyBtn = e.target.closest('.reply-msg-btn');
+            if (replyBtn) {
+                closeAllMessageMenus();
+                setReplyTarget(
+                    replyBtn.dataset.replyId || '',
+                    replyBtn.dataset.replyAuthor || '',
+                    replyBtn.dataset.replyText || ''
+                );
+                return;
+            }
+
+            const delBtn = e.target.closest('.delete-msg-btn');
+            if (!delBtn) return;
+            closeAllMessageMenus();
+            const url = delBtn.dataset.deleteMsgUrl;
+            if (!url) return;
+
+            delBtn.disabled = true;
+            delBtn.textContent = 'Menghapus...';
+
+            try {
+                const res = await fetch(url, {
+                    method: 'DELETE',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                });
+                if (res.ok) {
+                    await fetchLiveMessages();
+                } else {
+                    delBtn.disabled = false;
+                    delBtn.textContent = 'Delete';
+                }
+            } catch (err) {
+                delBtn.disabled = false;
+                delBtn.textContent = 'Delete';
+            }
+        });
 
         // ═══ Render & Polling Pesan Real-Time ═══
         let lastMessagesSignature = '';
@@ -465,9 +645,11 @@
         function buildMessageBubbleHtml(msg) {
             const isMe = Boolean(msg.is_me);
             const isRead = Boolean(msg.is_read);
+            const isDeleted = Boolean(msg.is_deleted);
+            const hasMenu = !isDeleted && (!isAdminPartner || isMe);
 
             let productHtml = '';
-            if (msg.product) {
+            if (!isDeleted && msg.product) {
                 const imgHtml = msg.product.photo
                     ? `<img src="${escapeHtml(msg.product.photo)}" alt="${escapeHtml(msg.product.nama_barang)}" class="w-14 h-14 rounded-xl object-cover bg-orange-50 shrink-0 transition-transform duration-300 group-hover:scale-105">`
                     : '';
@@ -484,9 +666,47 @@
                 </a>`;
             }
 
-            const bodyHtml = msg.body
-                ? `<div class="px-4 py-2.5 rounded-3xl text-sm leading-relaxed break-words whitespace-pre-line ${isMe ? 'bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 text-white rounded-br-md shadow-md shadow-orange-300/40' : 'bg-white ring-1 ring-orange-100 text-stone-800 rounded-bl-md shadow-sm'}">${escapeHtml(msg.body)}</div>`
-                : '';
+            let bodyHtml = '';
+            if (isDeleted) {
+                bodyHtml = `<div class="px-3.5 py-2 rounded-2xl text-xs sm:text-sm italic ${isMe ? 'bg-orange-50/90 text-orange-700/80 ring-1 ring-orange-200/80 rounded-br-md' : 'bg-stone-100/90 text-stone-500 ring-1 ring-stone-200/80 rounded-bl-md'}">Pesan telah dihapus</div>`;
+            } else if (msg.body) {
+                const replyQuoteHtml = msg.reply_to
+                    ? `<div class="mb-1.5 px-2.5 py-1 rounded-lg text-xs border-l-2 ${isMe ? 'bg-orange-700/25 border-white/85 text-white/95' : 'bg-orange-50/90 border-orange-400 text-stone-700'}">
+                            <p class="font-bold text-[10px] ${isMe ? 'text-white' : 'text-orange-700'}">${escapeHtml(msg.reply_to.sender_name)}</p>
+                            <p class="truncate mt-0.5">${escapeHtml(msg.reply_to.excerpt)}</p>
+                       </div>`
+                    : '';
+
+                const replyOptionHtml = !isAdminPartner
+                    ? `<button type="button"
+                            data-reply-id="${msg.id}"
+                            data-reply-author="${escapeHtml(isMe ? 'Anda' : partnerDisplayName)}"
+                            data-reply-text="${escapeHtml(msg.body || (msg.product ? msg.product.nama_barang : ''))}"
+                            class="reply-msg-btn w-full px-2.5 py-2 text-left font-semibold text-stone-700 hover:bg-orange-50 hover:text-orange-600 flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer">
+                            <svg class="w-3 h-3 shrink-0 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+                            <span>Reply</span>
+                       </button>`
+                    : '';
+
+                const deleteOptionHtml = isMe
+                    ? `<button type="button" data-delete-msg-url="${escapeHtml(deleteBaseUrl + '/' + msg.id)}" class="delete-msg-btn w-full px-2.5 py-2 text-left font-semibold text-red-600 hover:bg-red-50 flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer">
+                            <svg class="w-3 h-3 shrink-0 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            <span>Delete</span>
+                       </button>`
+                    : '';
+
+                const menuHtml = hasMenu
+                    ? `<button type="button" aria-label="Opsi pesan"
+                            class="msg-menu-trigger opacity-0 group-hover/msg:opacity-100 focus:opacity-100 absolute top-1.5 right-1.5 w-5 h-5 rounded-full flex items-center justify-center transition-opacity cursor-pointer ${isMe ? 'text-white/85 hover:text-white hover:bg-black/15' : 'text-stone-400 hover:text-stone-700 hover:bg-stone-100'}">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+                       </button>
+                       <div class="msg-action-menu hidden absolute top-6 ${isMe ? 'right-0' : 'left-0'} z-30 min-w-[96px] rounded-xl bg-white/95 backdrop-blur-md border border-orange-200/80 shadow-md shadow-orange-950/10 divide-y divide-orange-100/90 text-[11px] leading-none text-stone-700 overflow-hidden">
+                            ${replyOptionHtml}${deleteOptionHtml}
+                       </div>`
+                    : '';
+
+                bodyHtml = `<div class="relative inline-flex flex-col max-w-full px-3.5 py-2 ${hasMenu ? 'pr-7' : ''} rounded-2xl text-sm leading-relaxed break-words whitespace-pre-line ${isMe ? 'bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 text-white rounded-br-md shadow-md shadow-orange-300/40' : 'bg-white ring-1 ring-orange-100 text-stone-800 rounded-bl-md shadow-sm'}">${replyQuoteHtml}<span>${escapeHtml(msg.body)}</span>${menuHtml}</div>`;
+            }
 
             const receiptHtml = isMe
                 ? `<svg class="w-3.5 h-3.5 ${isRead ? 'text-orange-500' : 'text-stone-300'}" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -498,10 +718,10 @@
                 : '';
 
             return `<div class="flex ${isMe ? 'justify-end' : 'justify-start'}" data-msg-id="${msg.id}">
-                <div class="max-w-[85%] sm:max-w-md space-y-1.5 ${isMe ? 'items-end' : 'items-start'} flex flex-col">
+                <div class="group/msg relative max-w-[85%] sm:max-w-md space-y-1 ${isMe ? 'items-end' : 'items-start'} flex flex-col">
                     ${productHtml}
                     ${bodyHtml}
-                    <div class="flex items-center gap-1 text-[10px] text-stone-400">
+                    <div class="flex items-center gap-1 text-[10px] text-stone-400 px-1">
                         <span>${escapeHtml(msg.time)}</span>
                         ${receiptHtml}
                     </div>
@@ -511,7 +731,7 @@
 
         function renderMessagesList(messages) {
             if (!chatBox || !Array.isArray(messages)) return;
-            const sig = JSON.stringify(messages.map(m => [m.id, m.is_read]));
+            const sig = JSON.stringify(messages.map(m => [m.id, m.is_read, Boolean(m.is_deleted), m.reply_to ? m.reply_to.id : null]));
             if (sig === lastMessagesSignature) return;
 
             const wasNearBottom = nearBottom();
@@ -673,7 +893,6 @@
         @endif
 
         const form = document.getElementById('chat-form');
-        const body = document.getElementById('chat-body');
         const sendBtn = document.getElementById('chat-send');
         const scrollTrack = document.getElementById('chat-scroll-track');
         const scrollThumb = document.getElementById('chat-scroll-thumb');
@@ -810,6 +1029,7 @@
                 }
 
                 body.value = '';
+                clearReplyTarget();
                 dismissAttachment();
                 await fetchLiveMessages();
                 if (chatBox) {

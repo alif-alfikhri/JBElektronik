@@ -269,7 +269,7 @@
                 @endif
             </div>
 
-            <form action="{{ route('mahasiswa.profile.avatar.update') }}" method="POST" enctype="multipart/form-data" class="w-full space-y-3">
+            <form id="avatarUploadForm" action="{{ route('mahasiswa.profile.avatar.update') }}" method="POST" enctype="multipart/form-data" class="w-full space-y-3">
                 @csrf
                 <input type="file" id="profileAvatarFileInput" name="avatar" accept="image/jpeg,image/png,image/jpg,image/webp" required class="hidden">
 
@@ -289,6 +289,17 @@
                     Simpan foto
                 </button>
             </form>
+
+            @if($avatarUrl)
+                <form id="deleteAvatarForm" action="{{ route('mahasiswa.profile.avatar.destroy') }}" method="POST" class="w-full">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" id="deleteAvatarBtn"
+                        class="w-full px-4 py-2.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 ring-1 ring-red-200 text-xs font-bold transition-colors cursor-pointer">
+                        Hapus foto profil
+                    </button>
+                </form>
+            @endif
         </div>
     </div>
 </div>
@@ -432,6 +443,14 @@
                 wa.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 setTimeout(() => wa.focus(), 350);
             });
+        });
+
+        document.getElementById('deleteAvatarForm')?.addEventListener('submit', function () {
+            const delBtn = document.getElementById('deleteAvatarBtn');
+            if (delBtn) {
+                delBtn.disabled = true;
+                delBtn.textContent = 'Menghapus...';
+            }
         });
     });
 </script>

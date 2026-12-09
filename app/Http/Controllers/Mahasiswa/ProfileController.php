@@ -68,4 +68,16 @@ class ProfileController extends Controller
             ->route('mahasiswa.profile.index')
             ->with('success', 'Foto profil berhasil diperbarui.');
     }
+
+    public function destroyAvatar()
+    {
+        $user = auth()->user();
+
+        if (!empty($user->avatar)) {
+            Storage::disk('public')->delete($user->avatar);
+            $user->forceFill(['avatar' => null])->save();
+        }
+
+        return back()->with('success', 'Foto profil berhasil dihapus.');
+    }
 }

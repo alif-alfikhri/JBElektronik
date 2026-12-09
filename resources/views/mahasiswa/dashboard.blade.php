@@ -318,6 +318,9 @@
                             $product->nama_barang . ' ' . ($product->user->name ?? '') . ' ' . ($product->titik_lokasi ?? '') . ' ' . $catLabel($product)
                         );
                         $sellerName = $product->user->name ?? 'Mahasiswa';
+                        $sellerAvatar = !empty($product->user->avatar ?? null)
+                            ? asset('storage/' . $product->user->avatar)
+                            : null;
                     @endphp
                     <a
                         href="{{ route('mahasiswa.toko.show', $product->id) }}"
@@ -381,9 +384,14 @@
 
                             <div class="pt-2.5 border-t border-orange-100 flex items-center justify-between gap-2 text-[11px] text-stone-500">
                                 <div class="flex items-center gap-1.5 min-w-0">
-                                    <span class="w-5 h-5 rounded-full bg-gradient-to-br from-orange-400 to-amber-500 text-white text-[9px] font-extrabold flex items-center justify-center shrink-0 shadow-sm">
-                                        {{ strtoupper(mb_substr($sellerName, 0, 1)) }}
-                                    </span>
+                                    @if($sellerAvatar)
+                                        <img src="{{ $sellerAvatar }}" alt="{{ $sellerName }}" loading="lazy"
+                                             class="w-5 h-5 rounded-full object-cover shrink-0 ring-1 ring-orange-200 shadow-sm">
+                                    @else
+                                        <span class="w-5 h-5 rounded-full bg-gradient-to-br from-orange-400 to-amber-500 text-white text-[9px] font-extrabold flex items-center justify-center shrink-0 shadow-sm">
+                                            {{ strtoupper(mb_substr($sellerName, 0, 1)) }}
+                                        </span>
+                                    @endif
                                     <span class="truncate">{{ $sellerName }}</span>
                                 </div>
                                 @if($product->titik_lokasi)

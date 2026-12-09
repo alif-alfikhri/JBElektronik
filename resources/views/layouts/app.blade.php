@@ -434,18 +434,18 @@
 
                             <!-- Countdown -->
                             <div class="grid grid-cols-3 gap-2.5 pt-2">
-                                <div class="relative rounded-2xl bg-gradient-to-br from-stone-900 via-stone-800 to-stone-900 text-white overflow-hidden ring-1 ring-stone-700/50 shadow-lg shadow-stone-900/20">
+                                <div class="relative rounded-2xl bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 text-white overflow-hidden ring-1 ring-orange-300/60 shadow-lg shadow-orange-400/40">
                                     <div class="pointer-events-none absolute inset-0 dots-w opacity-20"></div>
                                     <div class="relative py-3 px-2 text-center">
                                         <div id="suspend-cd-hours" class="font-display text-3xl font-extrabold tabular-nums leading-none">00</div>
-                                        <div class="text-[10px] font-bold uppercase tracking-widest text-stone-400 mt-1.5">Jam</div>
+                                        <div class="text-[10px] font-bold uppercase tracking-widest text-orange-100 mt-1.5">Jam</div>
                                     </div>
                                 </div>
-                                <div class="relative rounded-2xl bg-gradient-to-br from-stone-900 via-stone-800 to-stone-900 text-white overflow-hidden ring-1 ring-stone-700/50 shadow-lg shadow-stone-900/20">
+                                <div class="relative rounded-2xl bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 text-white overflow-hidden ring-1 ring-orange-300/60 shadow-lg shadow-orange-400/40">
                                     <div class="pointer-events-none absolute inset-0 dots-w opacity-20"></div>
                                     <div class="relative py-3 px-2 text-center">
                                         <div id="suspend-cd-minutes" class="font-display text-3xl font-extrabold tabular-nums leading-none">00</div>
-                                        <div class="text-[10px] font-bold uppercase tracking-widest text-stone-400 mt-1.5">Menit</div>
+                                        <div class="text-[10px] font-bold uppercase tracking-widest text-orange-100 mt-1.5">Menit</div>
                                     </div>
                                 </div>
                                 <div class="relative rounded-2xl bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 text-white overflow-hidden ring-1 ring-orange-300/60 shadow-lg shadow-orange-400/40">

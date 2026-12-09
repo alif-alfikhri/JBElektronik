@@ -22,6 +22,7 @@ Route::middleware(['auth'])->prefix('mahasiswa')->name('mahasiswa.')->group(func
     Route::get('/akun', [ProfileController::class, 'index'])->name('profile.index');
     Route::put('/akun', [ProfileController::class, 'update'])->name('profile.update');
     Route::post('/akun/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar.update');
+    Route::delete('/akun/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
 
     // Route di bawah ini terkunci sampai Nomor WhatsApp diisi
     Route::middleware(['profile.complete'])->group(function () {
@@ -75,6 +76,9 @@ Route::middleware(['auth', 'profile.complete'])->group(function () {
     Route::post('/chat/{user}', [ChatController::class, 'store'])
         ->whereNumber('user')
         ->name('mahasiswa.chat.store');
+    Route::delete('/chat/pesan/{message}', [ChatController::class, 'destroy'])
+        ->whereNumber('message')
+        ->name('mahasiswa.chat.destroy');
 });
 
 // Route khusus Admin

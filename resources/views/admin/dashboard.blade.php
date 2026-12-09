@@ -410,6 +410,7 @@
                             <select id="userSortField" class="sr-only" tabindex="-1" aria-hidden="true">
                                 <option value="code">ID User</option>
                                 <option value="name">Nama Pengguna</option>
+                                <option value="products_count">Jumlah Barang</option>
                                 <option value="joined" selected>Tanggal Bergabung</option>
                             </select>
 
@@ -426,9 +427,10 @@
                                  style="opacity: 0; pointer-events: none; transform: translateY(-6px) scale(.97); transition: opacity .2s cubic-bezier(.22,1,.36,1), transform .24s cubic-bezier(.22,1,.36,1);"
                                  class="absolute right-0 mt-2 w-52 p-1.5 rounded-2xl bg-white/95 backdrop-blur-xl border border-violet-100 shadow-xl shadow-violet-950/10 z-50">
                                 @foreach([
-                                    ['value' => 'code',   'label' => 'ID User'],
-                                    ['value' => 'name',   'label' => 'Nama Pengguna'],
-                                    ['value' => 'joined', 'label' => 'Tanggal Bergabung'],
+                                    ['value' => 'code',           'label' => 'ID User'],
+                                    ['value' => 'name',           'label' => 'Nama Pengguna'],
+                                    ['value' => 'products_count', 'label' => 'Jumlah Barang'],
+                                    ['value' => 'joined',         'label' => 'Tanggal Bergabung'],
                                 ] as $opt)
                                     @php $isSel = $opt['value'] === 'joined'; @endphp
                                     <button type="button" role="option" data-sort-value="{{ $opt['value'] }}" data-sort-label="{{ $opt['label'] }}"
@@ -485,6 +487,7 @@
                                     data-name="{{ mb_strtolower($user->name ?? '') }}"
                                     data-email="{{ mb_strtolower($user->email ?? '') }}"
                                     data-wa="{{ mb_strtolower($user->no_whatsapp ?? '') }}"
+                                    data-products-count="{{ (int) ($user->products_count ?? 0) }}"
                                     data-joined="{{ $joinedTimestamp }}">
                                     <td class="px-5 py-3.5 whitespace-nowrap">
                                         <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-violet-50 text-violet-700 border border-violet-200">{{ $userCode }}</span>
@@ -775,8 +778,10 @@
                                     $reportedSuspendedLabel = ($isReportedSuspended && $reportedUser && $reportedUser->suspended_until)
                                         ? \Carbon\Carbon::parse($reportedUser->suspended_until)->timezone($tz)->format('d M Y H:i') : '';
                                     $reporterReasonText = trim(($report->reason_option ?? '') . (!empty($report->custom_reason) ? ' — ' . trim($report->custom_reason) : ''));
+                                    $alreadyWarned = (bool) ($report->warning_sent ?? false);
                                 @endphp
                                 <tr class="report-data-row hover:bg-violet-50/40"
+                                    data-report-id="{{ $report->id }}"
                                     data-report-target="{{ $report->target_type }}"
                                     data-report-status="{{ $report->status }}">
                                     <td class="px-5 py-3.5 align-top">
@@ -809,8 +814,10 @@
                                     </td>
                                     <td class="px-5 py-3.5 align-top text-right whitespace-nowrap">
                                         <div class="inline-flex items-center gap-1.5">
-                                            @if($reportedUser)
+                                            @if($reportedUser && !$alreadyWarned && $report->status !== 'resolved')
                                                 <button type="button" onclick="openWarningModal(this)"
+                                                    data-report-id="{{ $report->id }}"
+                                                    data-resolve-url="{{ route('admin.reports.resolve', $report->id) }}"
                                                     data-user-name="{{ $reportedUser->name }}"
                                                     data-user-email="{{ $reportedUser->email }}"
                                                     data-report-reason="{{ $reporterReasonText }}"
@@ -818,20 +825,31 @@
                                                     data-suspended-until-label="{{ $reportedSuspendedLabel }}"
                                                     data-warn-url="{{ route('admin.users.warn', $reportedUser->id) }}"
                                                     data-unsuspend-url="{{ route('admin.users.unsuspend', $reportedUser->id) }}"
-                                                    title="{{ $isReportedSuspended ? 'Peringatan / Kelola Suspend' : 'Beri Peringatan / Suspend' }}"
+                                                    title="Beri Peringatan / Suspend"
                                                     aria-label="Beri Peringatan Pelanggaran"
-                                                    class="p-2 rounded-xl {{ $isReportedSuspended ? 'text-rose-700 bg-rose-50 hover:bg-rose-100 border-rose-300' : 'text-violet-700 hover:bg-violet-50 border-slate-200' }} border transition-colors cursor-pointer">
+                                                    class="report-warn-btn p-2 rounded-xl text-violet-700 hover:bg-violet-50 border border-slate-200 transition-colors cursor-pointer">
                                                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" /></svg>
                                                 </button>
                                             @endif
-                                            @if($report->status !== 'resolved')
+
+                                            @if($reportedUser && $isReportedSuspended)
+                                                <form action="{{ route('admin.users.unsuspend', $reportedUser->id) }}" method="POST" class="inline">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition-colors cursor-pointer">
+                                                        Batalkan
+                                                    </button>
+                                                </form>
+                                            @endif
+
+                                            @if($report->status === 'resolved')
+                                                <span class="text-xs text-slate-400 px-2">Ditinjau</span>
+                                            @elseif(!$reportedUser)
                                                 <form action="{{ route('admin.reports.resolve', $report->id) }}" method="POST" class="inline">
                                                     @csrf
                                                     @method('PATCH')
                                                     <button type="submit" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white text-xs font-semibold shadow-md shadow-violet-500/25 hover:-translate-y-0.5 transition-all cursor-pointer">Tandai Selesai</button>
                                                 </form>
-                                            @else
-                                                <span class="text-xs text-slate-400 px-2">Ditinjau</span>
                                             @endif
                                         </div>
                                     </td>
@@ -937,8 +955,8 @@
 
     {{-- MODAL PERINGATAN PELANGGARAN & SUSPEND --}}
     <div id="warningModal" style="display: none;" class="hidden items-center justify-center p-4">
-        <div class="bg-white/95 backdrop-blur-2xl rounded-3xl shadow-2xl shadow-violet-500/20 max-w-md w-full border border-white/80 overflow-hidden">
-            <div class="relative px-6 py-4 bg-gradient-to-r from-violet-50/70 via-fuchsia-50/50 to-transparent border-b border-slate-200/60 flex items-center justify-between">
+        <div class="bg-white/95 backdrop-blur-2xl rounded-3xl shadow-2xl shadow-violet-500/20 max-w-md w-full border border-white/80 overflow-visible">
+            <div class="relative px-6 py-4 bg-gradient-to-r from-violet-50/70 via-fuchsia-50/50 to-transparent border-b border-slate-200/60 flex items-center justify-between rounded-t-3xl">
                 <div class="flex items-center gap-2.5">
                     <span class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" /></svg>
@@ -969,15 +987,51 @@
                         <textarea id="warningReasonInput" name="reason" rows="3" required placeholder="Tuliskan alasan pelanggaran pengguna..."
                             class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-violet-50/30 text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-400 transition-all"></textarea>
                     </div>
-                    <div>
-                        <label for="warningSuspendDuration" class="block text-xs font-bold text-slate-700 mb-1.5">Durasi Suspend</label>
-                        <select id="warningSuspendDuration" name="suspend_duration" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500 cursor-pointer">
-                            <option value="none" selected>Tidak Disuspend (Peringatan saja)</option>
-                            <option value="1_day">Sehari (24 Jam)</option>
-                            <option value="1_week">Seminggu (7 Hari)</option>
-                            <option value="1_month">Sebulan (30 Hari)</option>
-                        </select>
+
+                    <div class="relative z-20">
+                        <label id="warningDurationLabelTitle" for="warningSuspendTrigger" class="block text-xs font-bold text-slate-700 mb-1.5">Durasi Suspend</label>
+
+                        <div id="warningSuspendDropdown" class="relative">
+                            <select id="warningSuspendDuration" name="suspend_duration" class="sr-only" tabindex="-1" aria-hidden="true">
+                                <option value="none" selected>Tidak Disuspend (Peringatan saja)</option>
+                                <option value="1_day">Sehari (24 Jam)</option>
+                                <option value="1_week">Seminggu (7 Hari)</option>
+                                <option value="1_month">Sebulan (30 Hari)</option>
+                            </select>
+
+                            <button type="button" id="warningSuspendTrigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="warningDurationLabelTitle warningSuspendLabel"
+                                class="w-full inline-flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-sm font-semibold text-slate-800 bg-white/90 hover:bg-violet-50/70 border border-slate-200 hover:border-violet-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500 transition-all cursor-pointer">
+                                <span class="inline-flex items-center gap-2 min-w-0">
+                                    <svg class="w-4 h-4 text-violet-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    <span id="warningSuspendLabel" class="truncate">Tidak Disuspend (Peringatan saja)</span>
+                                </span>
+                                <svg id="warningSuspendChevron" class="w-4 h-4 text-violet-500 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
+                            </button>
+
+                            <div id="warningSuspendMenu" role="listbox" aria-labelledby="warningDurationLabelTitle"
+                                 style="opacity: 0; pointer-events: none; transform: translateY(-6px) scale(.97); transition: opacity .2s cubic-bezier(.22,1,.36,1), transform .24s cubic-bezier(.22,1,.36,1);"
+                                 class="absolute left-0 right-0 mt-2 p-1.5 rounded-2xl bg-white/95 backdrop-blur-xl border border-violet-100 shadow-xl shadow-violet-950/10 z-50">
+                                @foreach([
+                                    ['value' => 'none',    'label' => 'Tidak Disuspend (Peringatan saja)'],
+                                    ['value' => '1_day',   'label' => 'Sehari (24 Jam)'],
+                                    ['value' => '1_week',  'label' => 'Seminggu (7 Hari)'],
+                                    ['value' => '1_month', 'label' => 'Sebulan (30 Hari)'],
+                                ] as $opt)
+                                    @php $isSel = $opt['value'] === 'none'; @endphp
+                                    <button type="button" role="option" data-sort-value="{{ $opt['value'] }}" data-sort-label="{{ $opt['label'] }}"
+                                            aria-selected="{{ $isSel ? 'true' : 'false' }}"
+                                            class="admin-sort-option w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-sm transition-colors cursor-pointer {{ $isSel ? 'bg-gradient-to-r from-violet-50 to-fuchsia-50/80 text-violet-700 font-bold' : 'text-slate-700 font-medium hover:bg-violet-50/60 hover:text-violet-700' }}">
+                                        <span class="inline-flex items-center gap-2 min-w-0">
+                                            <span class="opt-dot w-1.5 h-1.5 rounded-full shrink-0 {{ $isSel ? 'bg-violet-600' : 'bg-slate-300' }}"></span>
+                                            <span class="truncate">{{ $opt['label'] }}</span>
+                                        </span>
+                                        <svg class="opt-check w-4 h-4 text-violet-600 shrink-0 {{ $isSel ? '' : 'opacity-0' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
                     </div>
+
                     <div class="flex items-center justify-end gap-2 pt-2">
                         <button type="button" onclick="closeWarningModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">Batal</button>
                         <button type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white text-xs font-bold shadow-md shadow-violet-500/25 hover:-translate-y-0.5 transition-all cursor-pointer">Simpan &amp; Kirim</button>
@@ -1302,7 +1356,7 @@
                 rangeButtons.forEach((btn) => btn.addEventListener('click', () => applyChartRange(btn.dataset.chartRange)));
             }
 
-            // CUSTOM SORT DROPDOWNS (PENGGUNA & BARANG)
+            // CUSTOM SORT DROPDOWNS (PENGGUNA, BARANG & DURASI SUSPEND)
             const adminDropdownControllers = [];
             function initAdminSortDropdown(config) {
                 const wrap = document.getElementById(config.wrapId);
@@ -1386,6 +1440,15 @@
                 chevronId: 'productSortChevron',
             });
 
+            initAdminSortDropdown({
+                wrapId: 'warningSuspendDropdown',
+                selectId: 'warningSuspendDuration',
+                triggerId: 'warningSuspendTrigger',
+                menuId: 'warningSuspendMenu',
+                labelId: 'warningSuspendLabel',
+                chevronId: 'warningSuspendChevron',
+            });
+
             document.addEventListener('click', (e) => {
                 adminDropdownControllers.forEach((ctrl) => {
                     if (!ctrl.wrap.contains(e.target)) ctrl.close();
@@ -1397,6 +1460,83 @@
                     adminDropdownControllers.forEach((ctrl) => ctrl.close());
                 }
             });
+
+            const warningFormEl = document.getElementById('warningForm');
+            if (warningFormEl) {
+                warningFormEl.addEventListener('submit', async function (e) {
+                    const resolveUrl = warningFormEl.dataset.resolveUrl || '';
+                    const reportId = warningFormEl.dataset.reportId || '';
+                    const sourceRow = reportId
+                        ? document.querySelector(`.report-data-row[data-report-id="${reportId}"]`)
+                        : null;
+
+                    if (!resolveUrl && !sourceRow) return;
+
+                    e.preventDefault();
+                    const submitBtn = warningFormEl.querySelector('button[type="submit"]');
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.textContent = 'Mengirim...';
+                    }
+
+                    try {
+                        const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+                        const warnRes = await fetch(warningFormEl.action, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': csrf,
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Accept': 'application/json, text/html',
+                            },
+                            body: new FormData(warningFormEl),
+                        });
+
+                        if (warnRes.ok && resolveUrl) {
+                            const patchData = new FormData();
+                            patchData.append('_token', csrf);
+                            patchData.append('_method', 'PATCH');
+                            await fetch(resolveUrl, {
+                                method: 'POST',
+                                headers: {
+                                    'X-CSRF-TOKEN': csrf,
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                    'Accept': 'application/json, text/html',
+                                },
+                                body: patchData,
+                            });
+                        }
+
+                        if (sourceRow) {
+                            sourceRow.dataset.reportStatus = 'resolved';
+                            sourceRow.querySelector('.report-warn-btn')?.remove();
+                            sourceRow.querySelector('form[action*="/reports/"]')?.remove();
+
+                            const statusCell = sourceRow.querySelectorAll('td')[3];
+                            if (statusCell) {
+                                statusCell.innerHTML = '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Selesai</span>';
+                            }
+
+                            const actionWrapper = sourceRow.querySelector('td:last-child > div');
+                            if (actionWrapper && !actionWrapper.textContent.includes('Ditinjau')) {
+                                const doneSpan = document.createElement('span');
+                                doneSpan.className = 'text-xs text-slate-400 px-2';
+                                doneSpan.textContent = 'Ditinjau';
+                                actionWrapper.appendChild(doneSpan);
+                            }
+                        }
+
+                        closeWarningModal();
+                        if (typeof fetchLiveReports === 'function') fetchLiveReports();
+                    } catch (err) {
+                        warningFormEl.submit();
+                    } finally {
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                            submitBtn.textContent = 'Simpan & Kirim';
+                        }
+                    }
+                });
+            }
 
             // 3. USERS TABLE
             const usersTableBody = document.getElementById('usersTableBody');
@@ -1442,6 +1582,7 @@
                         let comparison = 0;
                         if (sortField === 'code') comparison = Number(a.dataset.idNum || 0) - Number(b.dataset.idNum || 0);
                         else if (sortField === 'name') comparison = (a.dataset.name || '').localeCompare(b.dataset.name || '', 'id');
+                        else if (sortField === 'products_count') comparison = Number(a.dataset.productsCount || 0) - Number(b.dataset.productsCount || 0);
                         else comparison = Number(a.dataset.joined || 0) - Number(b.dataset.joined || 0);
                         return sortDirection === 'asc' ? comparison : -comparison;
                     });
@@ -1674,6 +1815,7 @@
 
                 function buildReportRowHtml(r) {
                     const u = r.reported_user;
+                    const alreadyWarned = Boolean(r.warning_sent);
                     const targetCell = r.target_type === 'product'
                         ? `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-violet-100 text-violet-700 mb-1">Barang</span>
                            <div class="font-bold text-slate-900">${escapeHtml(r.product_name)}</div>
@@ -1689,8 +1831,10 @@
                         ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Selesai</span>`
                         : `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Menunggu</span>`;
 
-                    const warnBtnHtml = u
+                    const warnBtnHtml = (u && !alreadyWarned && r.status !== 'resolved')
                         ? `<button type="button" onclick="openWarningModal(this)"
+                                data-report-id="${escapeHtml(r.id)}"
+                                data-resolve-url="${escapeHtml(r.resolve_url)}"
                                 data-user-name="${escapeHtml(u.name)}"
                                 data-user-email="${escapeHtml(u.email)}"
                                 data-report-reason="${escapeHtml(r.reporter_reason_text)}"
@@ -1698,21 +1842,31 @@
                                 data-suspended-until-label="${escapeHtml(u.suspended_label)}"
                                 data-warn-url="${escapeHtml(u.warn_url)}"
                                 data-unsuspend-url="${escapeHtml(u.unsuspend_url)}"
-                                title="${u.is_suspended ? 'Peringatan / Kelola Suspend' : 'Beri Peringatan / Suspend'}"
+                                title="Beri Peringatan / Suspend"
                                 aria-label="Beri Peringatan Pelanggaran"
-                                class="p-2 rounded-xl ${u.is_suspended ? 'text-rose-700 bg-rose-50 hover:bg-rose-100 border-rose-300' : 'text-violet-700 hover:bg-violet-50 border-slate-200'} border transition-colors cursor-pointer">
+                                class="report-warn-btn p-2 rounded-xl text-violet-700 hover:bg-violet-50 border border-slate-200 transition-colors cursor-pointer">
                                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" /></svg>
                            </button>` : '';
 
-                    const resolveHtml = r.status !== 'resolved'
-                        ? `<form action="${escapeHtml(r.resolve_url)}" method="POST" class="inline">
+                    const unsuspendBtnHtml = (u && u.is_suspended)
+                        ? `<form action="${escapeHtml(u.unsuspend_url)}" method="POST" class="inline">
                                 <input type="hidden" name="_token" value="${escapeHtml(csrfToken)}">
                                 <input type="hidden" name="_method" value="PATCH">
-                                <button type="submit" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white text-xs font-semibold shadow-md shadow-violet-500/25 hover:-translate-y-0.5 transition-all cursor-pointer">Tandai Selesai</button>
-                           </form>`
-                        : `<span class="text-xs text-slate-400 px-2">Ditinjau</span>`;
+                                <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition-colors cursor-pointer">Batalkan</button>
+                           </form>` : '';
+
+                    const resolveHtml = r.status === 'resolved'
+                        ? `<span class="text-xs text-slate-400 px-2">Ditinjau</span>`
+                        : (!u
+                            ? `<form action="${escapeHtml(r.resolve_url)}" method="POST" class="inline">
+                                    <input type="hidden" name="_token" value="${escapeHtml(csrfToken)}">
+                                    <input type="hidden" name="_method" value="PATCH">
+                                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white text-xs font-semibold shadow-md shadow-violet-500/25 hover:-translate-y-0.5 transition-all cursor-pointer">Tandai Selesai</button>
+                               </form>`
+                            : '');
 
                     return `<tr class="report-data-row hover:bg-violet-50/40"
+                                data-report-id="${escapeHtml(r.id)}"
                                 data-report-target="${escapeHtml(r.target_type)}"
                                 data-report-status="${escapeHtml(r.status)}">
                                 <td class="px-5 py-3.5 align-top">${targetCell}</td>
@@ -1726,7 +1880,7 @@
                                 </td>
                                 <td class="px-5 py-3.5 align-top whitespace-nowrap">${statusBadge}</td>
                                 <td class="px-5 py-3.5 align-top text-right whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-1.5">${warnBtnHtml}${resolveHtml}</div>
+                                    <div class="inline-flex items-center gap-1.5">${warnBtnHtml}${unsuspendBtnHtml}${resolveHtml}</div>
                                 </td>
                             </tr>`;
                 }
@@ -1816,8 +1970,12 @@
             document.getElementById('warningTargetUser').textContent = `${btn.dataset.userName} — ${btn.dataset.userEmail}`;
             const warningForm = document.getElementById('warningForm');
             warningForm.action = btn.dataset.warnUrl;
+            warningForm.dataset.reportId = btn.dataset.reportId || '';
+            warningForm.dataset.resolveUrl = btn.dataset.resolveUrl || '';
             document.getElementById('warningReasonInput').value = btn.dataset.reportReason || '';
             document.getElementById('warningSuspendDuration').value = 'none';
+            const durLabel = document.getElementById('warningSuspendLabel');
+            if (durLabel) durLabel.textContent = 'Tidak Disuspend (Peringatan saja)';
 
             const banner = document.getElementById('activeSuspendBanner');
             const unsuspendBtn = document.getElementById('btnUnsuspendUser');
