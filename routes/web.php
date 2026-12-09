@@ -65,9 +65,13 @@ Route::middleware('guest')->group(function () {
 // Route Chat Mahasiswa (ikut terkunci sampai profil lengkap)
 Route::middleware(['auth', 'profile.complete'])->group(function () {
     Route::get('/chat', [ChatController::class, 'index'])->name('mahasiswa.chat.index');
+    Route::get('/chat/poll-inbox', [ChatController::class, 'pollInbox'])->name('mahasiswa.chat.poll-inbox');
     Route::get('/chat/{user}', [ChatController::class, 'show'])
         ->whereNumber('user')
         ->name('mahasiswa.chat.show');
+    Route::get('/chat/{user}/poll', [ChatController::class, 'pollMessages'])
+        ->whereNumber('user')
+        ->name('mahasiswa.chat.poll');
     Route::post('/chat/{user}', [ChatController::class, 'store'])
         ->whereNumber('user')
         ->name('mahasiswa.chat.store');

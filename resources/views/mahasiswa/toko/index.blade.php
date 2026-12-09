@@ -25,6 +25,76 @@
     }
     .shop-card:hover .card-shine::after { transform: translateX(120%); }
 
+    /* ── Filter chips ───────────────────────────── */
+    .stat-tile {
+        position: relative;
+        border: 1px solid #fed7aa;
+        background: #fff;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform .25s cubic-bezier(.22,1,.36,1),
+                    box-shadow .25s,
+                    border-color .25s;
+    }
+    .stat-tile::before {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        border-radius: inherit;
+        opacity: 0;
+        transition: opacity .25s;
+        pointer-events: none;
+        z-index: 0;
+    }
+    .stat-tile > * { position: relative; z-index: 1; }
+
+    .stat-tile:not(.is-active):hover {
+        border-color: #fdba74;
+        transform: translateY(-1px);
+        box-shadow: 0 8px 16px -6px rgba(249,115,22,.18);
+    }
+    .stat-tile:not(.is-active):active {
+        transform: translateY(0) scale(.97);
+    }
+
+    .stat-tile .stat-icon,
+    .stat-tile .stat-label,
+    .stat-tile .stat-count { transition: color .2s, background-color .2s; }
+
+    .stat-tile.is-active {
+        border-color: transparent;
+        box-shadow: 0 10px 22px -6px var(--chip-glow),
+                    0 2px 4px -1px rgba(0,0,0,.06);
+    }
+    .stat-tile.is-active::before { opacity: 1; }
+    .stat-tile.is-active .stat-icon,
+    .stat-tile.is-active .stat-label { color: #fff; }
+    .stat-tile.is-active .stat-count {
+        background: rgba(255,255,255,.22);
+        color: #fff;
+    }
+
+    .stat-tile[data-filter="all"]      { --chip-glow: rgba(249,115,22,.45); }
+    .stat-tile[data-filter="approved"] { --chip-glow: rgba(16,185,129,.45); }
+    .stat-tile[data-filter="pending"]  { --chip-glow: rgba(251,191,36,.45); }
+    .stat-tile[data-filter="rejected"] { --chip-glow: rgba(239,68,68,.45); }
+    .stat-tile[data-filter="other"]    { --chip-glow: rgba(120,113,108,.45); }
+
+    .stat-tile[data-filter="all"]::before      { background: linear-gradient(135deg, #f97316, #f59e0b); }
+    .stat-tile[data-filter="approved"]::before { background: linear-gradient(135deg, #10b981, #14b8a6); }
+    .stat-tile[data-filter="pending"]::before  { background: linear-gradient(135deg, #fbbf24, #f59e0b); }
+    .stat-tile[data-filter="rejected"]::before { background: linear-gradient(135deg, #ef4444, #f43f5e); }
+    .stat-tile[data-filter="other"]::before    { background: linear-gradient(135deg, #78716c, #57534e); }
+
+    .stat-tile[data-filter="pending"].is-active .stat-icon,
+    .stat-tile[data-filter="pending"].is-active .stat-label { color: #451a03; }
+    .stat-tile[data-filter="pending"].is-active .stat-count {
+        background: rgba(69,26,3,.18);
+        color: #451a03;
+    }
+
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+
     @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { animation: none !important; transition: none !important; }
     }
@@ -43,15 +113,15 @@
     foreach ($products as $p) { $counts[$groupOf($p->status)]++; }
 
     $stats = [
-        ['key' => 'all',      'label' => 'Semua',     'count' => $products->count(),     'tone' => 'from-orange-500 to-amber-500',  'text' => 'text-orange-600',  'bg' => 'bg-orange-50',
+        ['key' => 'all',      'label' => 'Semua',     'count' => $products->count(),     'text' => 'text-orange-600',  'bg' => 'bg-orange-50',
          'icon' => 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'],
-        ['key' => 'approved', 'label' => 'Disetujui', 'count' => $counts['approved'],   'tone' => 'from-emerald-500 to-teal-500','text' => 'text-emerald-600', 'bg' => 'bg-emerald-50',
+        ['key' => 'approved', 'label' => 'Disetujui', 'count' => $counts['approved'],   'text' => 'text-emerald-600', 'bg' => 'bg-emerald-50',
          'icon' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'],
-        ['key' => 'pending',  'label' => 'Menunggu',  'count' => $counts['pending'],    'tone' => 'from-amber-400 to-yellow-500', 'text' => 'text-amber-600',   'bg' => 'bg-amber-50',
+        ['key' => 'pending',  'label' => 'Menunggu',  'count' => $counts['pending'],    'text' => 'text-amber-600',   'bg' => 'bg-amber-50',
          'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
-        ['key' => 'rejected', 'label' => 'Ditolak',   'count' => $counts['rejected'],   'tone' => 'from-red-500 to-rose-500',     'text' => 'text-red-600',     'bg' => 'bg-red-50',
+        ['key' => 'rejected', 'label' => 'Ditolak',   'count' => $counts['rejected'],   'text' => 'text-red-600',     'bg' => 'bg-red-50',
          'icon' => 'M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z'],
-        ['key' => 'other',    'label' => 'Terjual',   'count' => $counts['other'],      'tone' => 'from-stone-500 to-stone-600',  'text' => 'text-stone-600',   'bg' => 'bg-stone-50',
+        ['key' => 'other',    'label' => 'Terjual',   'count' => $counts['other'],      'text' => 'text-stone-600',   'bg' => 'bg-stone-50',
          'icon' => 'M5 13l4 4L19 7'],
     ];
 @endphp
@@ -112,20 +182,22 @@
             </div>
         </div>
     @else
-        <!-- Statistik + filter -->
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3" role="group" aria-label="Filter status">
+        <!-- Filter chips -->
+        <div class="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 sm:flex-wrap sm:overflow-visible"
+             role="group" aria-label="Filter status">
             @foreach($stats as $stat)
-                <button type="button" data-filter="{{ $stat['key'] }}"
-                    class="stat-tile pop-in group text-left p-4 rounded-2xl bg-white ring-1 ring-orange-100 shadow-sm hover:-translate-y-1 hover:shadow-lg hover:shadow-orange-200/50 transition-all cursor-pointer"
+                <button type="button" data-filter="{{ $stat['key'] }}" aria-pressed="false"
+                    class="stat-tile pop-in shrink-0 inline-flex items-center gap-2 pl-3 pr-2 py-2 rounded-full cursor-pointer"
                     style="animation-delay: {{ $loop->index * 50 }}ms">
-                    <div class="flex items-center justify-between mb-2.5">
-                        <span class="w-8 h-8 rounded-lg {{ $stat['bg'] }} {{ $stat['text'] }} flex items-center justify-center">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="{{ $stat['icon'] }}"/></svg>
-                        </span>
-                        <span class="w-6 h-1 rounded-full bg-gradient-to-r {{ $stat['tone'] }}"></span>
-                    </div>
-                    <span class="block font-display text-2xl sm:text-3xl font-extrabold text-stone-900 tabular-nums leading-none">{{ $stat['count'] }}</span>
-                    <span class="block text-[11px] sm:text-xs text-stone-500 mt-1 font-medium">{{ $stat['label'] }}</span>
+                    <span class="stat-icon w-5 h-5 {{ $stat['text'] }} flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="{{ $stat['icon'] }}"/>
+                        </svg>
+                    </span>
+                    <span class="stat-label text-[13px] font-bold text-stone-600 whitespace-nowrap">{{ $stat['label'] }}</span>
+                    <span class="stat-count min-w-[1.75rem] h-6 px-1.5 rounded-full {{ $stat['bg'] }} {{ $stat['text'] }} text-[11px] font-extrabold tabular-nums flex items-center justify-center">
+                        {{ $stat['count'] }}
+                    </span>
                 </button>
             @endforeach
         </div>
@@ -137,76 +209,76 @@
                 class="w-full pl-12 pr-4 py-3.5 text-sm bg-white ring-1 ring-orange-100 rounded-full placeholder:text-stone-400 focus:outline-none focus:ring-4 focus:ring-orange-200/70 focus:border-orange-300 transition-all shadow-sm">
         </div>
 
-        <!-- Grid -->
-        <div id="shop-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <!-- Grid (compact) -->
+        <div id="shop-grid" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3 lg:gap-4">
             @foreach($products as $product)
                 @php
                     $group  = $groupOf($product->status);
                     $catName = $product->category->nama_kategori ?? '-';
                     $isSold = $product->status === 'terjual';
                 @endphp
-                <article class="shop-card pop-in group bg-white ring-1 ring-orange-100 rounded-3xl overflow-hidden shadow-sm hover:shadow-xl hover:shadow-orange-200/50 hover:ring-orange-300 hover:-translate-y-1 transition-all duration-300 flex flex-col"
+                <article class="shop-card pop-in group bg-white ring-1 ring-orange-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg hover:shadow-orange-200/50 hover:ring-orange-300 hover:-translate-y-0.5 transition-all duration-300 flex flex-col"
                          style="animation-delay: {{ min($loop->index, 8) * 50 }}ms"
                          data-group="{{ $group }}"
                          data-search="{{ \Illuminate\Support\Str::lower($product->nama_barang . ' ' . $catName . ' ' . $product->titik_lokasi) }}">
 
-                    <div class="card-shine relative aspect-[16/10] bg-gradient-to-br from-orange-50 to-amber-50/60 overflow-hidden">
+                    <div class="card-shine relative aspect-square bg-gradient-to-br from-orange-50 to-amber-50/60 overflow-hidden">
                         @if($product->foto)
                             <img src="{{ asset('storage/' . $product->foto) }}" alt="{{ $product->nama_barang }}" loading="lazy"
                                  class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 {{ $group === 'rejected' || $isSold ? 'grayscale-[.35]' : '' }}">
                         @else
-                            <div class="w-full h-full flex flex-col items-center justify-center text-orange-300 text-xs font-semibold gap-1">
-                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            <div class="w-full h-full flex flex-col items-center justify-center text-orange-300 text-[10px] font-semibold gap-1">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                                 <span>Tanpa foto</span>
                             </div>
                         @endif
 
                         @if($group === 'approved')
-                            <span class="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold rounded-full bg-emerald-500 text-white shadow-md ring-2 ring-white/40">
-                                <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+                            <span class="absolute top-2 left-2 inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold rounded-full bg-emerald-500 text-white shadow-md ring-1 ring-white/40">
+                                <svg class="w-2 h-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" d="M5 13l4 4L19 7"/></svg>
                                 Disetujui
                             </span>
                         @elseif($group === 'pending')
-                            <span class="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold rounded-full bg-amber-400 text-amber-950 shadow-md ring-2 ring-white/40">
-                                <span class="w-1.5 h-1.5 rounded-full bg-amber-900 animate-pulse"></span>
+                            <span class="absolute top-2 left-2 inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold rounded-full bg-amber-400 text-amber-950 shadow-md ring-1 ring-white/40">
+                                <span class="w-1 h-1 rounded-full bg-amber-900 animate-pulse"></span>
                                 Menunggu
                             </span>
                         @elseif($group === 'rejected')
-                            <span class="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold rounded-full bg-red-500 text-white shadow-md ring-2 ring-white/40">
-                                <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/></svg>
+                            <span class="absolute top-2 left-2 inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold rounded-full bg-red-500 text-white shadow-md ring-1 ring-white/40">
+                                <svg class="w-2 h-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" d="M6 18L18 6M6 6l12 12"/></svg>
                                 Ditolak
                             </span>
                         @else
-                            <span class="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold rounded-full bg-stone-700 text-white shadow-md ring-2 ring-white/40">
-                                <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+                            <span class="absolute top-2 left-2 inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold rounded-full bg-stone-700 text-white shadow-md ring-1 ring-white/40">
+                                <svg class="w-2 h-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" d="M5 13l4 4L19 7"/></svg>
                                 {{ ucfirst($product->status) }}
                             </span>
                         @endif
 
-                        <span class="absolute top-3 right-3 px-2 py-1 text-[10px] font-bold bg-white/95 backdrop-blur text-orange-600 rounded-full shadow-sm max-w-[45%] truncate ring-1 ring-orange-100">{{ $catName }}</span>
+                        <span class="absolute top-2 right-2 px-1.5 py-0.5 text-[9px] font-bold bg-white/95 backdrop-blur text-orange-600 rounded-full shadow-sm max-w-[50%] truncate ring-1 ring-orange-100">{{ $catName }}</span>
                     </div>
 
-                    <div class="p-5 flex-1 flex flex-col gap-3">
+                    <div class="p-2.5 sm:p-3 flex-1 flex flex-col gap-2">
                         <div class="min-w-0">
-                            <h2 class="text-base font-bold text-stone-900 line-clamp-2 leading-snug group-hover:text-orange-700 transition-colors">{{ $product->nama_barang }}</h2>
-                            <div class="flex items-baseline gap-1 mt-1.5">
-                                <span class="text-[11px] font-semibold text-orange-500/80">Rp</span>
-                                <span class="font-display text-xl font-extrabold text-orange-600 tabular-nums leading-none">{{ number_format($product->harga, 0, ',', '.') }}</span>
+                            <h2 class="text-[13px] sm:text-sm font-bold text-stone-900 line-clamp-2 leading-snug group-hover:text-orange-700 transition-colors">{{ $product->nama_barang }}</h2>
+                            <div class="flex items-baseline gap-0.5 mt-1">
+                                <span class="text-[9px] font-semibold text-orange-500/80">Rp</span>
+                                <span class="font-display text-base sm:text-lg font-extrabold text-orange-600 tabular-nums leading-none">{{ number_format($product->harga, 0, ',', '.') }}</span>
                             </div>
-                            <p class="flex items-center gap-1.5 text-xs text-stone-500 mt-1.5 truncate">
-                                <svg class="w-3.5 h-3.5 text-amber-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            <p class="flex items-center gap-1 text-[10px] sm:text-[11px] text-stone-500 mt-1 truncate">
+                                <svg class="w-3 h-3 text-amber-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                                 <span class="truncate">{{ $product->titik_lokasi }}</span>
                             </p>
                         </div>
 
                         @if($group === 'pending')
-                            <div class="p-3 rounded-2xl bg-amber-50 ring-1 ring-amber-200 text-xs text-amber-800 leading-relaxed">
+                            <div class="p-1.5 rounded-lg bg-amber-50 ring-1 ring-amber-200 text-[10px] sm:text-[11px] text-amber-800 leading-relaxed">
                                 Menunggu konfirmasi Super Admin.
                             </div>
                         @elseif($group === 'rejected')
-                            <div class="p-3 rounded-2xl bg-red-50 ring-1 ring-red-200 text-xs text-red-800 space-y-1 leading-relaxed">
-                                <p class="font-bold">Ditolak oleh Super Admin.</p>
-                                @if($product->rejection_reason)<p>Alasan: {{ $product->rejection_reason }}</p>@endif
+                            <div class="p-1.5 rounded-lg bg-red-50 ring-1 ring-red-200 text-[10px] sm:text-[11px] text-red-800 space-y-0.5 leading-relaxed">
+                                <p class="font-bold">Ditolak.</p>
+                                @if($product->rejection_reason)<p class="line-clamp-2">Alasan: {{ $product->rejection_reason }}</p>@endif
                             </div>
                         @endif
 
@@ -222,8 +294,8 @@
                                 <input type="hidden" name="metode_serah_terima" value="COD di Kampus">
                                 <input type="hidden" name="titik_lokasi" value="{{ $product->titik_lokasi }}">
                                 <input type="hidden" name="status" value="terjual">
-                                <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-stone-100 text-stone-700 hover:bg-stone-200 ring-1 ring-stone-200/70 transition-colors cursor-pointer">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                <button type="submit" class="w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-stone-100 text-stone-700 hover:bg-stone-200 ring-1 ring-stone-200/70 transition-colors cursor-pointer">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                                     Tandai terjual
                                 </button>
                             </form>
@@ -238,21 +310,21 @@
                                 <input type="hidden" name="metode_serah_terima" value="COD di Kampus">
                                 <input type="hidden" name="titik_lokasi" value="{{ $product->titik_lokasi }}">
                                 <input type="hidden" name="status" value="tersedia">
-                                <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 ring-1 ring-emerald-200 transition-colors cursor-pointer">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                <button type="submit" class="w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 ring-1 ring-emerald-200 transition-colors cursor-pointer">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                                     Aktifkan lagi
                                 </button>
                             </form>
                         @endif
 
-                        <div class="mt-auto pt-3 border-t border-orange-100 flex items-center gap-2">
-                            <a href="{{ route('mahasiswa.toko.show', $product->id) }}" title="Lihat tampilan barang"
-                               class="px-3.5 py-2 rounded-full text-xs font-bold bg-stone-100 text-stone-600 hover:bg-stone-200 transition-colors">Lihat</a>
+                        <div class="mt-auto pt-2 border-t border-orange-100 flex items-center gap-1.5">
+                            <a href="{{ route('mahasiswa.toko.show', $product->id) }}" title="Lihat"
+                               class="px-2 py-1.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-stone-100 text-stone-600 hover:bg-stone-200 transition-colors">Lihat</a>
                             <a href="{{ route('mahasiswa.toko.edit', $product->id) }}"
-                               class="flex-1 text-center px-4 py-2 rounded-full text-xs font-bold bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-md shadow-orange-300/40 hover:-translate-y-0.5 transition-all">Edit</a>
+                               class="flex-1 text-center px-2 py-1.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-sm shadow-orange-300/40 hover:-translate-y-0.5 transition-all">Edit</a>
                             <form action="{{ route('mahasiswa.toko.destroy', $product->id) }}" method="POST" class="shop-delete-form m-0" data-name="{{ $product->nama_barang }}">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="px-3.5 py-2 rounded-full text-xs font-bold bg-red-50 text-red-600 hover:bg-red-100 ring-1 ring-red-200/80 transition-colors cursor-pointer">Hapus</button>
+                                <button type="submit" class="px-2 py-1.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-red-50 text-red-600 hover:bg-red-100 ring-1 ring-red-200/80 transition-colors cursor-pointer">Hapus</button>
                             </form>
                         </div>
                     </div>
@@ -332,10 +404,7 @@
             tiles.forEach(function (t) {
                 const on = t.dataset.filter === active;
                 t.setAttribute('aria-pressed', on);
-                t.classList.toggle('ring-2', on);
-                t.classList.toggle('ring-orange-500', on);
-                t.classList.toggle('ring-1', !on);
-                t.classList.toggle('ring-orange-100', !on);
+                t.classList.toggle('is-active', on);
             });
         }
 

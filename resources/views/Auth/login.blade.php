@@ -10,17 +10,17 @@
     .float-a { animation: floatA 7s ease-in-out infinite; }
     .float-b { animation: floatB 8s ease-in-out infinite; }
     .float-c { animation: floatC 6s ease-in-out infinite; }
-    
+
     .grain::before {
         content: ""; position: absolute; inset: 0; pointer-events: none;
         opacity: .12; mix-blend-mode: overlay;
         background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
     .dots { background-image: radial-gradient(circle, rgba(255,255,255,.30) 1px, transparent 1px); background-size: 22px 22px; }
-    
+
     .field-wrap:focus-within .field-icon { color: #ea580c; transform: scale(1.05); }
     .field-icon { transition: color .2s ease, transform .2s ease; }
-    
+
     .btn-shine { position: relative; overflow: hidden; }
     .btn-shine::after {
         content: ""; position: absolute; inset: 0;
@@ -29,7 +29,7 @@
         transition: transform .9s cubic-bezier(.22,1,.36,1);
     }
     .btn-shine:hover::after { transform: translateX(110%); }
-    
+
     @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { animation: none !important; transition: none !important; }
     }
@@ -37,6 +37,34 @@
 @endpush
 
 @section('content')
+<!-- Wrapper posisi tengah atas (tidak menggeser layout di bawahnya) -->
+@if ($errors->any() || session('success'))
+    <div id="floating-toast-wrap"
+         class="fixed top-5 left-1/2 -translate-x-1/2 z-50 w-fit max-w-[calc(100vw-2rem)] pointer-events-none">
+        <div id="floating-toast" role="alert"
+             style="transform: translateY(-80px); opacity: 0; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;"
+             class="pointer-events-auto">
+            @if ($errors->any())
+                <div class="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-red-500/85 backdrop-blur-md text-white ring-1 ring-red-200/60 shadow-xl shadow-red-950/20 text-xs sm:text-sm font-semibold">
+                    <svg class="w-4 h-4 shrink-0 text-red-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
+                    <span id="toast-message">
+                        @if (session('login_lockout_seconds'))
+                            Terlalu banyak percobaan login. Coba lagi dalam <strong id="login-countdown" class="tabular-nums underline decoration-white/60">{{ session('login_lockout_seconds') }}</strong> detik.
+                        @else
+                            {{ $errors->first() }}
+                        @endif
+                    </span>
+                </div>
+            @elseif (session('success'))
+                <div class="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-emerald-500/85 backdrop-blur-md text-white ring-1 ring-emerald-200/60 shadow-xl shadow-emerald-950/20 text-xs sm:text-sm font-semibold">
+                    <svg class="w-4 h-4 shrink-0 text-emerald-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    <span id="toast-message">{{ session('success') }}</span>
+                </div>
+            @endif
+        </div>
+    </div>
+@endif
+
 <div class="w-full max-w-5xl bg-white rounded-[2rem] shadow-2xl shadow-orange-300/40 ring-1 ring-orange-100/80 overflow-hidden grid grid-cols-1 lg:grid-cols-5 relative">
     <span class="pointer-events-none absolute inset-x-16 top-0 h-px bg-gradient-to-r from-transparent via-orange-400/70 to-transparent z-20"></span>
 
@@ -108,13 +136,6 @@
         <h1 class="font-display text-3xl font-extrabold text-stone-900 mt-6 tracking-tight">Selamat datang kembali</h1>
         <p class="text-sm text-stone-500 mt-1.5">Masuk dengan akun kampusmu untuk melanjutkan.</p>
 
-        @if (session('success'))
-            <div class="mt-5 flex items-start gap-2.5 p-3.5 rounded-2xl bg-emerald-50 ring-1 ring-emerald-200 text-emerald-700 text-sm font-medium">
-                <svg class="w-4 h-4 shrink-0 mt-0.5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                <span>{{ session('success') }}</span>
-            </div>
-        @endif
-
         <form action="{{ route('login.post') }}" method="POST" class="mt-6 space-y-4">
             @csrf
             <div>
@@ -127,23 +148,11 @@
             </div>
 
             <div>
-                <div class="flex items-center justify-between gap-2 mb-1.5">
-                    <label for="password" class="block text-sm font-semibold text-stone-700 shrink-0">Password</label>
-                    @if ($errors->any())
-                        <span id="login-error-text" class="inline-flex items-center gap-1 text-xs font-medium text-red-600 text-right">
-                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
-                            @if (session('login_lockout_seconds'))
-                                <span>Tunggu <strong id="login-countdown" class="tabular-nums">{{ session('login_lockout_seconds') }}</strong> detik</span>
-                            @else
-                                <span>{{ $errors->first() }}</span>
-                            @endif
-                        </span>
-                    @endif
-                </div>
+                <label for="password" class="block text-sm font-semibold text-stone-700 mb-1.5">Password</label>
                 <div class="field-wrap relative">
                     <svg class="field-icon w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                     <input type="password" name="password" id="password" required placeholder="Masukkan password"
-                        class="w-full pl-12 pr-12 py-3 text-sm bg-orange-50/40 border {{ $errors->any() ? 'border-red-300 focus:border-red-500 focus:ring-red-200/70' : 'border-orange-200 focus:border-orange-500 focus:ring-orange-200/70' }} rounded-2xl placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-4 transition-all">
+                        class="w-full pl-12 pr-12 py-3 text-sm bg-orange-50/40 border border-orange-200 rounded-2xl placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-200/70 focus:border-orange-500 transition-all">
                     <button type="button" data-toggle="password" aria-label="Tampilkan password"
                         class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-xl text-stone-400 hover:text-orange-600 hover:bg-orange-100 flex items-center justify-center transition-colors cursor-pointer">
                         <svg class="w-5 h-5" data-eye="on" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
@@ -199,14 +208,36 @@
         });
     });
 
-    // Hitung mundur lockout jika salah login 3x dalam 1 menit
+    const toastWrap = document.getElementById('floating-toast-wrap');
+    const toast = document.getElementById('floating-toast');
     const lockoutSeconds = @json((int) session('login_lockout_seconds', 0));
+
+    function showToast() {
+        if (!toast) return;
+        requestAnimationFrame(() => {
+            setTimeout(() => {
+                toast.style.transform = 'translateY(0)';
+                toast.style.opacity = '1';
+            }, 80);
+        });
+    }
+
+    function hideToast() {
+        if (!toast || !toastWrap) return;
+        toast.style.transform = 'translateY(-80px)';
+        toast.style.opacity = '0';
+        setTimeout(() => toastWrap.remove(), 550);
+    }
+
+    if (toast) {
+        showToast();
+    }
+
     if (lockoutSeconds > 0) {
         let remaining = lockoutSeconds;
         const submitBtn = document.getElementById('login-submit-btn');
         const submitLabel = document.getElementById('login-submit-label');
         const countdownEl = document.getElementById('login-countdown');
-        const errorText = document.getElementById('login-error-text');
 
         const updateLockoutUI = () => {
             if (remaining > 0) {
@@ -216,8 +247,8 @@
             } else {
                 if (submitBtn) submitBtn.disabled = false;
                 if (submitLabel) submitLabel.textContent = 'Masuk';
-                if (errorText) errorText.remove();
                 clearInterval(timer);
+                hideToast();
             }
         };
 
@@ -226,6 +257,8 @@
             remaining--;
             updateLockoutUI();
         }, 1000);
+    } else if (toast) {
+        setTimeout(hideToast, 4000);
     }
 </script>
 @endsection

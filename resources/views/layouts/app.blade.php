@@ -59,13 +59,24 @@
             /* Tipografi & aksen */
             h1, h2, h3 { font-family: "Bricolage Grotesque", "DM Sans", sans-serif; letter-spacing: -0.01em; }
             ::selection { background: #fdba74; color: #431407; }
-            html { scrollbar-color: #fb923c #fff7ed; }
+
+            /* Scrollbar kustom tanpa panah atas/bawah */
             html::-webkit-scrollbar { width: 10px; }
             html::-webkit-scrollbar-track { background: #fff7ed; }
             html::-webkit-scrollbar-thumb {
                 background: linear-gradient(180deg, #fb923c, #f97316);
                 border-radius: 999px; border: 2px solid #fff7ed;
             }
+            html::-webkit-scrollbar-button,
+            *::-webkit-scrollbar-button {
+                display: none !important;
+                width: 0 !important;
+                height: 0 !important;
+            }
+            @supports not selector(::-webkit-scrollbar) {
+                html { scrollbar-color: #fb923c #fff7ed; }
+            }
+
             :focus-visible { outline: 2px solid #ea580c; outline-offset: 2px; }
 
             body::before {

@@ -256,7 +256,7 @@
                     </span>
                     <div>
                         <p class="text-xs font-bold text-emerald-800">Transaksi aman</p>
-                        <p class="text-[11px] text-emerald-700/80 mt-0.5 leading-relaxed">Semua penjual adalah mahasiswa PCR terverifikasi. Cek barang saat COD.</p>
+                        <p class="text-[11px] text-emerald-700/80 mt-0.5 leading-relaxed">Semua penjual adalah civitas akademika PCR terverifikasi. Cek barang saat COD.</p>
                     </div>
                 </div>
             </aside>

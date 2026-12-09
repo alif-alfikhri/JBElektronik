@@ -19,6 +19,21 @@
 
     .field:focus { box-shadow: 0 0 0 4px rgba(249,115,22,.12); }
 
+    /* Custom Category Dropdown */
+    .cat-menu {
+        opacity: 0;
+        transform: translateY(-6px) scale(.97);
+        pointer-events: none;
+        transition: opacity .2s cubic-bezier(.22,1,.36,1), transform .24s cubic-bezier(.22,1,.36,1);
+    }
+    .cat-menu.is-open {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        pointer-events: auto;
+    }
+    #cat-menu::-webkit-scrollbar { width: 4px; }
+    #cat-menu::-webkit-scrollbar-thumb { background: #fdba74; border-radius: 999px; }
+
     /* Preview shake on change */
     @keyframes previewPulse { 0% { transform: scale(1); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
     .pv-update { animation: previewPulse .35s ease-out; }
@@ -48,6 +63,10 @@
 
     $usedKostBefore = $isEdit && in_array($product->metode_serah_terima, ['Antar ke Kost', 'Jemput di Kost'], true);
     $currentStatus  = $isEdit && $product->status === 'terjual' ? 'terjual' : 'tersedia';
+
+    $selectedCategoryId = (string) old('category_id', $product->category_id ?? '');
+    $selectedCategory = $categories->first(fn ($c) => (string) $c->id === $selectedCategoryId);
+    $selectedCategoryLabel = $selectedCategory ? $selectedCategory->nama_kategori : 'Pilih kategori';
 
     $fieldCls   = 'field w-full px-4 py-3 text-sm text-stone-800 bg-orange-50/50 border border-orange-200/80 rounded-2xl placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-300 focus:border-orange-500 transition-all';
     $sectionCls = 'section-card pop-in bg-white rounded-[2rem] shadow-sm ring-1 ring-orange-100/60 p-5 sm:p-7 space-y-5';
@@ -128,13 +147,48 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
-                        <label for="category_id" class="block text-sm font-semibold text-stone-700 mb-1.5">Kategori <span class="text-red-400">*</span></label>
-                        <select id="category_id" name="category_id" required class="{{ $fieldCls }} cursor-pointer">
-                            <option value="">Pilih kategori</option>
-                            @foreach($categories as $category)
-                                <option value="{{ $category->id }}" {{ (string) old('category_id', $product->category_id ?? '') === (string) $category->id ? 'selected' : '' }}>{{ $category->nama_kategori }}</option>
-                            @endforeach
-                        </select>
+                        <label id="category-label" for="cat-trigger" class="block text-sm font-semibold text-stone-700 mb-1.5">Kategori <span class="text-red-400">*</span></label>
+                        <div id="cat-dropdown" class="relative">
+                            <select id="category_id" name="category_id" required class="sr-only" tabindex="-1" aria-hidden="true">
+                                <option value="">Pilih kategori</option>
+                                @foreach($categories as $category)
+                                    <option value="{{ $category->id }}" {{ $selectedCategoryId === (string) $category->id ? 'selected' : '' }}>{{ $category->nama_kategori }}</option>
+                                @endforeach
+                            </select>
+
+                            <button type="button" id="cat-trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="category-label cat-label-text"
+                                class="field w-full px-4 py-3 text-sm bg-orange-50/50 hover:bg-orange-100/60 border border-orange-200/80 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-300 focus:border-orange-500 transition-all flex items-center justify-between gap-2.5 cursor-pointer">
+                                <span class="inline-flex items-center gap-2.5 min-w-0">
+                                    <svg class="w-4 h-4 text-orange-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5a1.99 1.99 0 011.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.99 1.99 0 013 12V7a4 4 0 014-4z"/>
+                                    </svg>
+                                    <span id="cat-label-text" class="truncate {{ $selectedCategory ? 'text-stone-800 font-medium' : 'text-stone-400' }}">{{ $selectedCategoryLabel }}</span>
+                                </span>
+                                <svg id="cat-chevron" class="w-4 h-4 text-orange-500 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </button>
+
+                            <div id="cat-menu" role="listbox" aria-labelledby="category-label"
+                                 class="cat-menu absolute left-0 right-0 mt-2 p-1.5 max-h-60 overflow-y-auto rounded-2xl bg-white/95 backdrop-blur-xl ring-1 ring-orange-200/80 shadow-xl shadow-orange-950/10 z-40">
+                                @foreach($categories as $category)
+                                    @php $isCatSelected = $selectedCategoryId === (string) $category->id; @endphp
+                                    <button type="button" role="option"
+                                            data-cat-value="{{ $category->id }}"
+                                            data-cat-label="{{ $category->nama_kategori }}"
+                                            aria-selected="{{ $isCatSelected ? 'true' : 'false' }}"
+                                            class="cat-option w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-left text-sm transition-colors cursor-pointer {{ $isCatSelected ? 'bg-orange-50 text-orange-600 font-bold' : 'text-stone-700 font-medium hover:bg-orange-50/70 hover:text-orange-700' }}">
+                                        <span class="inline-flex items-center gap-2.5 min-w-0">
+                                            <span class="cat-dot w-2 h-2 rounded-full shrink-0 transition-colors {{ $isCatSelected ? 'bg-orange-500' : 'bg-orange-200' }}"></span>
+                                            <span class="truncate">{{ $category->nama_kategori }}</span>
+                                        </span>
+                                        <svg class="cat-check w-4 h-4 text-orange-500 shrink-0 {{ $isCatSelected ? '' : 'opacity-0' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                        </svg>
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
                     </div>
                     <div>
                         <label for="harga" class="block text-sm font-semibold text-stone-700 mb-1.5">Harga (Rp) <span class="text-red-400">*</span></label>
@@ -346,6 +400,80 @@
         [nameEl, priceEl, locEl].forEach(el => el.addEventListener('input', () => pv(true)));
         catEl.addEventListener('change', () => pv(true));
         pv(false);
+
+        // Custom Category Dropdown
+        const catDropdown = $('cat-dropdown');
+        const catTrigger = $('cat-trigger');
+        const catMenu = $('cat-menu');
+        const catLabelText = $('cat-label-text');
+        const catChevron = $('cat-chevron');
+        const catOptions = Array.from(document.querySelectorAll('.cat-option'));
+
+        function toggleCatMenu(forceState) {
+            if (!catMenu || !catTrigger) return;
+            const open = typeof forceState === 'boolean' ? forceState : !catMenu.classList.contains('is-open');
+            catMenu.classList.toggle('is-open', open);
+            catTrigger.setAttribute('aria-expanded', open);
+            catTrigger.classList.toggle('bg-white', open);
+            catTrigger.classList.toggle('ring-2', open);
+            catTrigger.classList.toggle('ring-orange-300', open);
+            catTrigger.classList.toggle('border-orange-500', open);
+            if (catChevron) catChevron.style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)';
+        }
+
+        function setCategoryOption(value, label) {
+            if (catEl) {
+                catEl.value = value;
+                catEl.dispatchEvent(new Event('change'));
+            }
+            if (catLabelText) {
+                catLabelText.textContent = label || 'Pilih kategori';
+                catLabelText.classList.toggle('text-stone-800', Boolean(value));
+                catLabelText.classList.toggle('font-medium', Boolean(value));
+                catLabelText.classList.toggle('text-stone-400', !value);
+            }
+            catOptions.forEach(opt => {
+                const active = opt.dataset.catValue === String(value);
+                opt.setAttribute('aria-selected', active);
+                opt.className = 'cat-option w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-left text-sm transition-colors cursor-pointer ' +
+                    (active ? 'bg-orange-50 text-orange-600 font-bold' : 'text-stone-700 font-medium hover:bg-orange-50/70 hover:text-orange-700');
+                const dot = opt.querySelector('.cat-dot');
+                if (dot) {
+                    dot.classList.toggle('bg-orange-500', active);
+                    dot.classList.toggle('bg-orange-200', !active);
+                }
+                const check = opt.querySelector('.cat-check');
+                if (check) check.classList.toggle('opacity-0', !active);
+            });
+            toggleCatMenu(false);
+        }
+
+        catTrigger?.addEventListener('click', e => {
+            e.stopPropagation();
+            toggleCatMenu();
+        });
+
+        catOptions.forEach(opt => {
+            opt.addEventListener('click', () => {
+                setCategoryOption(opt.dataset.catValue, opt.dataset.catLabel);
+            });
+        });
+
+        catEl?.addEventListener('invalid', e => {
+            e.preventDefault();
+            toggleCatMenu(true);
+            catTrigger?.focus();
+        });
+
+        document.addEventListener('click', e => {
+            if (catDropdown && !catDropdown.contains(e.target)) {
+                toggleCatMenu(false);
+            }
+        });
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') toggleCatMenu(false);
+        });
 
         const desc = $('deskripsi');
         const countDesc = () => { $('deskripsi-count').textContent = desc.value.length + ' karakter'; };

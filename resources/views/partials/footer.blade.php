@@ -43,7 +43,7 @@
                 <h4 class="font-display text-base font-bold mb-3">Dukungan kampus</h4>
                 <ul class="space-y-2 text-sm text-orange-50/95">
                     <li>Politeknik Caltex Riau</li>
-                    <li>Kampus Rumbai, Pekanbaru</li>
+                    <li>Jl. Umban Sari No. 1, Umban Sari, Kec. Rumbai, Kota Pekanbaru</li>
                 </ul>
                 <div class="mt-3 flex flex-wrap items-center gap-2">
                     <button type="button" id="copy-campus" data-text="Politeknik Caltex Riau, Kampus Rumbai, Pekanbaru"

@@ -9,6 +9,24 @@
         ? 'A'
         : mb_strtoupper(mb_substr(trim((string) ($user->name ?? 'M')), 0, 1));
 
+    $canReport = !$isAdminPartner && auth()->id() !== $user->id;
+    $chatProduct = $product ?? $messages->pluck('product')->filter()->last();
+
+    $productReasons = [
+        'Barang tidak sesuai deskripsi atau foto',
+        'Harga tidak wajar atau terindikasi penipuan',
+        'Barang sudah terjual namun belum diperbarui',
+        'Barang terlarang atau melanggar aturan kampus',
+        'Lainnya',
+    ];
+    $userReasons = [
+        'Penjual tidak responsif atau mempersulit transaksi',
+        'Terindikasi penipuan atau perilaku tidak jujur',
+        'Menggunakan bahasa tidak sopan atau spam',
+        'Informasi lokasi atau metode COD tidak sesuai',
+        'Lainnya',
+    ];
+
     $groupedMessages = $messages->groupBy(function ($msg) {
         return optional($msg->created_at)->format('Y-m-d') ?? 'tanpa-tanggal';
     });
@@ -50,9 +68,52 @@
     <style>
         @keyframes bubbleIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
         .bubble-in { animation: bubbleIn .35s cubic-bezier(.22, 1, .36, 1) both; }
+
+        @keyframes sendWiggle {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            20%      { transform: rotate(-14deg) scale(1.08); }
+            40%      { transform: rotate(12deg) scale(1.08); }
+            60%      { transform: rotate(-9deg) scale(1.04); }
+            80%      { transform: rotate(7deg) scale(1.04); }
+        }
+        #chat-send:hover:not(:disabled) .send-wiggle {
+            animation: sendWiggle .55s cubic-bezier(.36, .07, .19, .97) both;
+        }
+
+        .btn-shine { position: relative; overflow: hidden; }
+        .btn-shine::after {
+            content: ""; position: absolute; inset: 0; pointer-events: none;
+            background: linear-gradient(110deg, transparent 40%, rgba(255,255,255,.3) 50%, transparent 60%);
+            transform: translateX(-110%); transition: transform .9s cubic-bezier(.22,1,.36,1);
+        }
+        .btn-shine:hover::after { transform: translateX(110%); }
+
+        #reportModal.open #reportBox { opacity: 1; transform: none; }
+
         #chat-messages-container { scroll-behavior: smooth; }
-        #chat-messages-container::-webkit-scrollbar { width: 6px; }
+        #chat-messages-container::-webkit-scrollbar { width: 5px; }
+        #chat-messages-container::-webkit-scrollbar-track { background: transparent; }
         #chat-messages-container::-webkit-scrollbar-thumb { background: #fdba74; border-radius: 9999px; }
+        #chat-messages-container::-webkit-scrollbar-button { display: none !important; width: 0 !important; height: 0 !important; }
+
+        /* Matikan total scrollbar bawaan di kolom input pesan */
+        #chat-body {
+            scrollbar-width: none !important;
+            -ms-overflow-style: none !important;
+        }
+        #chat-body::-webkit-scrollbar,
+        #chat-body::-webkit-scrollbar-button,
+        #chat-body::-webkit-scrollbar-track,
+        #chat-body::-webkit-scrollbar-thumb {
+            display: none !important;
+            width: 0 !important;
+            height: 0 !important;
+            background: transparent !important;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
     </style>
 @endpush
 
@@ -76,7 +137,7 @@
             @endif
         </div>
 
-        <div class="relative min-w-0">
+        <div class="relative min-w-0 flex-1">
             <div class="flex items-center gap-1.5">
                 <h2 class="font-display text-base font-bold truncate {{ $isAdminPartner ? 'tracking-wide' : '' }}">{{ $displayPartnerName }}</h2>
                 @if($isAdminPartner)
@@ -89,7 +150,34 @@
             </div>
             <p class="text-xs text-orange-50/95">{{ $isAdminPartner ? 'Admin Resmi • Jualin PCR' : 'Mahasiswa • Jualin PCR' }}</p>
         </div>
+
+        @if($canReport)
+            <button type="button" onclick="openReportModal()"
+                title="Laporkan pengguna atau barang"
+                aria-label="Laporkan pengguna atau barang"
+                class="relative w-10 h-10 shrink-0 rounded-full bg-white/15 hover:bg-red-500/85 ring-1 ring-white/30 hover:ring-red-200 text-white flex items-center justify-center transition-all cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/>
+                </svg>
+            </button>
+        @endif
     </div>
+
+    @if(session('success'))
+        <div data-autodismiss class="shrink-0 flex items-center gap-2.5 px-4 py-2.5 bg-emerald-50 border-b border-emerald-200 text-emerald-800 text-xs sm:text-sm font-medium transition-all duration-300">
+            <svg class="w-4 h-4 shrink-0 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+            <span class="flex-1">{{ session('success') }}</span>
+            <button type="button" data-dismiss class="text-emerald-500 hover:text-emerald-700 cursor-pointer font-bold" aria-label="Tutup">&times;</button>
+        </div>
+    @endif
+
+    @if($errors->any())
+        <div data-autodismiss class="shrink-0 flex items-center gap-2.5 px-4 py-2.5 bg-red-50 border-b border-red-200 text-red-700 text-xs sm:text-sm font-medium transition-all duration-300">
+            <svg class="w-4 h-4 shrink-0 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
+            <span class="flex-1">{{ $errors->first() }}</span>
+            <button type="button" data-dismiss class="text-red-500 hover:text-red-700 cursor-pointer font-bold" aria-label="Tutup">&times;</button>
+        </div>
+    @endif
 
     <!-- Riwayat pesan -->
     <div class="relative flex-1 min-h-0">
@@ -223,18 +311,30 @@
                 </div>
 
                 <div class="flex items-end gap-2">
-                    <textarea
-                        id="chat-body"
-                        name="body"
-                        rows="1"
-                        placeholder="Tulis pesan..."
-                        required
-                        class="flex-1 resize-none max-h-32 px-4 py-3 text-sm text-stone-800 placeholder:text-stone-400 bg-orange-50/60 border border-orange-200 rounded-3xl focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-200 focus:border-orange-500 transition-all"
-                    >{{ old('body', $product ? 'Halo kak, apakah ' . $product->nama_barang . ' masih tersedia?' : '') }}</textarea>
+                    <div class="relative flex-1 min-w-0 bg-orange-50/60 border border-orange-200 rounded-3xl pl-4 pr-3.5 py-2.5 focus-within:bg-white focus-within:ring-4 focus-within:ring-orange-200 focus-within:border-orange-500 transition-all">
+                        <textarea
+                            id="chat-body"
+                            name="body"
+                            rows="1"
+                            placeholder="Tulis pesan..."
+                            required
+                            class="block w-full resize-none overflow-y-hidden max-h-[112px] bg-transparent border-0 p-0 pr-2 text-sm leading-relaxed text-stone-800 placeholder:text-stone-400 focus:outline-none focus:ring-0"
+                        >{{ old('body', $product ? 'Halo kak, apakah ' . $product->nama_barang . ' masih tersedia?' : '') }}</textarea>
+
+                        <!-- Stick scroll custom tanpa panah atas/bawah -->
+                        <div id="chat-scroll-track" aria-hidden="true"
+                             class="pointer-events-none opacity-0 transition-opacity duration-200 absolute right-1.5 top-3 bottom-3 w-1 rounded-full">
+                            <span id="chat-scroll-thumb" class="block w-full rounded-full bg-orange-400 hover:bg-orange-500 transition-colors cursor-pointer"></span>
+                        </div>
+                    </div>
 
                     <button type="submit" id="chat-send" aria-label="Kirim pesan"
                         class="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-lg shadow-orange-300/50 flex items-center justify-center hover:scale-105 active:scale-95 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer">
-                        <svg id="send-icon" class="w-5 h-5 -rotate-45 -mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                        <span class="send-wiggle inline-flex items-center justify-center">
+                            <svg id="send-icon" class="w-5 h-5 rotate-45 translate-x-[1.5px] -translate-y-[1.5px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                            </svg>
+                        </span>
                     </button>
                 </div>
                 <p class="hidden sm:block text-[11px] text-stone-400 px-2">Enter untuk kirim, Shift+Enter untuk baris baru.</p>
@@ -242,58 +342,422 @@
         @endif
     </div>
 </div>
+
+<!-- Pop-up Laporan -->
+@if($canReport)
+<div id="reportModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-stone-950/60 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+    <div id="reportBox" class="bg-white rounded-[2rem] max-w-md w-full shadow-2xl overflow-hidden opacity-0 translate-y-4 transition-all duration-300">
+        <div class="px-6 py-5 bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 text-white flex items-start justify-between gap-3">
+            <div>
+                <h3 id="reportTitle" class="font-display text-lg font-extrabold flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
+                    Laporkan
+                </h3>
+                <p class="text-xs text-orange-50/95 mt-1">Pilih target dan alasan laporan</p>
+            </div>
+            <button type="button" onclick="closeReportModal()" aria-label="Tutup pop-up laporan" class="shrink-0 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+        </div>
+
+        <form action="{{ route('mahasiswa.reports.store') }}" method="POST" class="p-6 space-y-5">
+            @csrf
+            <input type="hidden" name="reported_user_id" value="{{ $user->id }}">
+            @if($chatProduct)
+                <input type="hidden" name="product_id" value="{{ $chatProduct->id }}">
+            @endif
+            <input type="hidden" name="target_type" id="reportTargetTypeInput" value="">
+
+            <div>
+                <span class="block text-xs font-bold text-stone-700 mb-2 uppercase tracking-widest">1. Pilih Target</span>
+                <div class="grid grid-cols-2 gap-2.5">
+                    @if($chatProduct)
+                        <button type="button" id="selectTargetProductBtn" onclick="chooseReportTarget('product')" class="group p-3.5 rounded-2xl border border-stone-200 bg-white hover:border-orange-300 hover:bg-orange-50/50 text-left transition-all cursor-pointer">
+                            <div class="flex items-center gap-1.5 text-sm font-bold text-stone-900">
+                                <svg class="w-4 h-4 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                                Barang
+                            </div>
+                            <div class="text-xs text-stone-500 truncate mt-1">{{ $chatProduct->nama_barang }}</div>
+                        </button>
+                    @else
+                        <div class="p-3.5 rounded-2xl border border-stone-200/70 bg-stone-50/70 text-left opacity-55 select-none">
+                            <div class="flex items-center gap-1.5 text-sm font-bold text-stone-500">
+                                <svg class="w-4 h-4 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                                Barang
+                            </div>
+                            <div class="text-xs text-stone-400 truncate mt-1">Tidak ada produk</div>
+                        </div>
+                    @endif
+
+                    <button type="button" id="selectTargetUserBtn" onclick="chooseReportTarget('user')" class="group p-3.5 rounded-2xl border border-stone-200 bg-white hover:border-orange-300 hover:bg-orange-50/50 text-left transition-all cursor-pointer">
+                        <div class="flex items-center gap-1.5 text-sm font-bold text-stone-900">
+                            <svg class="w-4 h-4 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                            Pengguna
+                        </div>
+                        <div class="text-xs text-stone-500 truncate mt-1">{{ $user->name }}</div>
+                    </button>
+                </div>
+            </div>
+
+            <div id="reportReasonSection" class="hidden space-y-3">
+                <span class="block text-xs font-bold text-stone-700 uppercase tracking-widest">2. Pilih Alasan</span>
+                <div id="reportReasonOptionsList" class="space-y-1.5 max-h-56 overflow-y-auto pr-1"></div>
+                <div id="reportOtherInputWrapper" class="hidden pt-1">
+                    <textarea id="reportCustomReason" name="custom_reason" rows="2" placeholder="Jelaskan alasan laporan Anda..." class="w-full px-4 py-3 text-sm text-stone-800 bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:outline-none focus:ring-4 focus:ring-orange-200/70 focus:border-orange-500 transition-all resize-none"></textarea>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-stone-100 flex items-center justify-end gap-2">
+                <button type="button" onclick="closeReportModal()" class="px-5 py-2.5 rounded-full ring-1 ring-stone-200 text-stone-600 hover:bg-stone-50 text-sm font-bold transition-colors cursor-pointer">Batal</button>
+                <button type="submit" id="submitReportBtn" disabled class="btn-shine px-6 py-2.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-bold shadow-md shadow-orange-500/25 transition-all cursor-pointer">Kirim</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endif
 @endsection
 
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('[data-autodismiss]').forEach(function (el) {
+            const close = () => { el.style.opacity = '0'; el.style.maxHeight = '0px'; el.style.paddingTop = '0'; el.style.paddingBottom = '0'; setTimeout(() => el.remove(), 300); };
+            el.querySelector('[data-dismiss]')?.addEventListener('click', close);
+            setTimeout(close, 5000);
+        });
+
         const chatBox = document.getElementById('chat-messages-container');
         const bottomBtn = document.getElementById('scroll-bottom-btn');
+        const pollMessagesUrl = @json(route('mahasiswa.chat.poll', $user->id));
+        const csrfToken = @json(csrf_token());
 
-        // Langsung ke pesan terbaru saat dibuka
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        const nearBottom = () => !chatBox || (chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight < 120);
+        const syncBtn = function () {
+            if (!bottomBtn || !chatBox) return;
+            const show = !nearBottom();
+            bottomBtn.classList.toggle('opacity-0', !show);
+            bottomBtn.classList.toggle('translate-y-2', !show);
+            bottomBtn.classList.toggle('pointer-events-none', !show);
+        };
+
         if (chatBox) {
             chatBox.style.scrollBehavior = 'auto';
             chatBox.scrollTop = chatBox.scrollHeight;
             chatBox.style.scrollBehavior = '';
 
-            const nearBottom = () => chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight < 120;
-            const syncBtn = function () {
-                if (!bottomBtn) return;
-                const show = !nearBottom();
-                bottomBtn.classList.toggle('opacity-0', !show);
-                bottomBtn.classList.toggle('translate-y-2', !show);
-                bottomBtn.classList.toggle('pointer-events-none', !show);
-            };
             chatBox.addEventListener('scroll', syncBtn, { passive: true });
             bottomBtn?.addEventListener('click', () => chatBox.scrollTo({ top: chatBox.scrollHeight, behavior: 'smooth' }));
             syncBtn();
         }
 
+        // ═══ Render & Polling Pesan Real-Time ═══
+        let lastMessagesSignature = '';
+
+        function buildMessageBubbleHtml(msg) {
+            const isMe = Boolean(msg.is_me);
+            const isRead = Boolean(msg.is_read);
+
+            let productHtml = '';
+            if (msg.product) {
+                const imgHtml = msg.product.photo
+                    ? `<img src="${escapeHtml(msg.product.photo)}" alt="${escapeHtml(msg.product.nama_barang)}" class="w-14 h-14 rounded-xl object-cover bg-orange-50 shrink-0 transition-transform duration-300 group-hover:scale-105">`
+                    : '';
+                const priceHtml = msg.product.harga_formatted
+                    ? `<p class="font-display text-sm font-extrabold text-orange-600">${escapeHtml(msg.product.harga_formatted)}</p>`
+                    : '';
+                productHtml = `<a href="${escapeHtml(msg.product.url)}" class="group w-full p-3 rounded-2xl bg-white ring-1 ring-orange-200 hover:ring-orange-400 hover:shadow-md transition-all flex items-center gap-3">
+                    ${imgHtml}
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-bold text-orange-600">Produk ditanyakan</p>
+                        <p class="text-sm font-semibold text-stone-900 truncate">${escapeHtml(msg.product.nama_barang)}</p>
+                        ${priceHtml}
+                    </div>
+                </a>`;
+            }
+
+            const bodyHtml = msg.body
+                ? `<div class="px-4 py-2.5 rounded-3xl text-sm leading-relaxed break-words whitespace-pre-line ${isMe ? 'bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 text-white rounded-br-md shadow-md shadow-orange-300/40' : 'bg-white ring-1 ring-orange-100 text-stone-800 rounded-bl-md shadow-sm'}">${escapeHtml(msg.body)}</div>`
+                : '';
+
+            const receiptHtml = isMe
+                ? `<svg class="w-3.5 h-3.5 ${isRead ? 'text-orange-500' : 'text-stone-300'}" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        ${isRead
+                            ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M2 13l4 4L16 7M10 15l2 2L22 7"/>'
+                            : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>'}
+                   </svg>
+                   <span class="${isRead ? 'text-orange-600 font-semibold' : ''}">${isRead ? 'Dibaca' : 'Terkirim'}</span>`
+                : '';
+
+            return `<div class="flex ${isMe ? 'justify-end' : 'justify-start'}" data-msg-id="${msg.id}">
+                <div class="max-w-[85%] sm:max-w-md space-y-1.5 ${isMe ? 'items-end' : 'items-start'} flex flex-col">
+                    ${productHtml}
+                    ${bodyHtml}
+                    <div class="flex items-center gap-1 text-[10px] text-stone-400">
+                        <span>${escapeHtml(msg.time)}</span>
+                        ${receiptHtml}
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function renderMessagesList(messages) {
+            if (!chatBox || !Array.isArray(messages)) return;
+            const sig = JSON.stringify(messages.map(m => [m.id, m.is_read]));
+            if (sig === lastMessagesSignature) return;
+
+            const wasNearBottom = nearBottom();
+            const prevScrollTop = chatBox.scrollTop;
+            lastMessagesSignature = sig;
+
+            if (messages.length === 0) return;
+
+            const groups = new Map();
+            messages.forEach(m => {
+                if (!groups.has(m.date_key)) {
+                    groups.set(m.date_key, { label: m.date_label, items: [] });
+                }
+                groups.get(m.date_key).items.push(m);
+            });
+
+            let html = '';
+            groups.forEach(group => {
+                html += `<div class="space-y-3">
+                    <div class="sticky top-0 z-10 flex justify-center my-1">
+                        <span class="px-3.5 py-1 rounded-full bg-white/90 backdrop-blur ring-1 ring-orange-200/80 shadow-sm text-[11px] font-semibold text-stone-600">${escapeHtml(group.label)}</span>
+                    </div>
+                    ${group.items.map(buildMessageBubbleHtml).join('')}
+                </div>`;
+            });
+
+            chatBox.innerHTML = html;
+
+            if (wasNearBottom) {
+                chatBox.scrollTo({ top: chatBox.scrollHeight, behavior: 'smooth' });
+            } else {
+                chatBox.scrollTop = prevScrollTop;
+            }
+            syncBtn();
+        }
+
+        async function fetchLiveMessages() {
+            if (!chatBox || document.hidden) return;
+            try {
+                const res = await fetch(pollMessagesUrl + '?mark_read=1', {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                renderMessagesList(data.messages);
+            } catch (e) { /* abaikan gangguan jaringan sementara */ }
+        }
+
+        setInterval(fetchLiveMessages, 2500);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) fetchLiveMessages();
+        });
+
+        // ═══ Report Modal Logic ═══
+        @if($canReport)
+            const hasChatProduct = @json((bool) $chatProduct);
+            const reasonsByTarget = {
+                product: @json($productReasons),
+                user: @json($userReasons),
+            };
+
+            const reportModal = document.getElementById('reportModal');
+            const targetInput = document.getElementById('reportTargetTypeInput');
+            const productBtn = document.getElementById('selectTargetProductBtn');
+            const userBtn = document.getElementById('selectTargetUserBtn');
+            const reasonSection = document.getElementById('reportReasonSection');
+            const reasonOptionsList = document.getElementById('reportReasonOptionsList');
+            const otherWrapper = document.getElementById('reportOtherInputWrapper');
+            const customReasonInput = document.getElementById('reportCustomReason');
+            const submitReportBtn = document.getElementById('submitReportBtn');
+
+            function resetReasonSelection() {
+                if (reasonOptionsList) reasonOptionsList.innerHTML = '';
+                if (otherWrapper) otherWrapper.classList.add('hidden');
+                if (customReasonInput) { customReasonInput.value = ''; customReasonInput.required = false; }
+                if (submitReportBtn) submitReportBtn.disabled = true;
+            }
+
+            function handleReasonChange(selectedText) {
+                const isOther = selectedText === 'Lainnya';
+                if (otherWrapper) otherWrapper.classList.toggle('hidden', !isOther);
+                if (customReasonInput) {
+                    customReasonInput.required = isOther;
+                    if (!isOther) customReasonInput.value = '';
+                }
+                if (submitReportBtn) submitReportBtn.disabled = false;
+            }
+
+            window.chooseReportTarget = function (type) {
+                if (!reasonsByTarget[type]) return;
+                if (targetInput) targetInput.value = type;
+
+                productBtn?.classList.toggle('border-orange-500', type === 'product');
+                productBtn?.classList.toggle('bg-orange-100/70', type === 'product');
+                productBtn?.classList.toggle('ring-2', type === 'product');
+                productBtn?.classList.toggle('ring-orange-200', type === 'product');
+
+                userBtn?.classList.toggle('border-orange-500', type === 'user');
+                userBtn?.classList.toggle('bg-orange-100/70', type === 'user');
+                userBtn?.classList.toggle('ring-2', type === 'user');
+                userBtn?.classList.toggle('ring-orange-200', type === 'user');
+
+                resetReasonSelection();
+                reasonSection?.classList.remove('hidden');
+
+                reasonsByTarget[type].forEach((reasonText) => {
+                    const label = document.createElement('label');
+                    label.className = 'flex items-center gap-3 p-3 rounded-xl border border-stone-200 hover:border-orange-300 hover:bg-orange-50/40 text-sm text-stone-800 cursor-pointer transition-colors has-[:checked]:border-orange-400 has-[:checked]:bg-orange-50 has-[:checked]:ring-1 has-[:checked]:ring-orange-200';
+
+                    const radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = 'reason_option';
+                    radio.value = reasonText;
+                    radio.required = true;
+                    radio.className = 'text-orange-500 focus:ring-orange-500 border-stone-300';
+                    radio.addEventListener('change', () => handleReasonChange(reasonText));
+
+                    const span = document.createElement('span');
+                    span.className = reasonText === 'Lainnya' ? 'font-bold text-orange-700' : 'font-medium';
+                    span.textContent = reasonText;
+
+                    label.appendChild(radio);
+                    label.appendChild(span);
+                    reasonOptionsList?.appendChild(label);
+                });
+            };
+
+            window.openReportModal = function () {
+                if (!reportModal) return;
+                if (targetInput) targetInput.value = '';
+                productBtn?.classList.remove('border-orange-500', 'bg-orange-100/70', 'ring-2', 'ring-orange-200');
+                userBtn?.classList.remove('border-orange-500', 'bg-orange-100/70', 'ring-2', 'ring-orange-200');
+                reasonSection?.classList.add('hidden');
+                resetReasonSelection();
+
+                if (!hasChatProduct) {
+                    window.chooseReportTarget('user');
+                }
+
+                reportModal.classList.remove('hidden');
+                requestAnimationFrame(() => reportModal.classList.add('open'));
+            };
+
+            window.closeReportModal = function () {
+                if (!reportModal) return;
+                reportModal.classList.remove('open');
+                setTimeout(() => reportModal.classList.add('hidden'), 250);
+            };
+
+            reportModal?.addEventListener('click', function (e) {
+                if (e.target === reportModal) window.closeReportModal();
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && reportModal && !reportModal.classList.contains('hidden')) {
+                    window.closeReportModal();
+                }
+            });
+        @endif
+
         const form = document.getElementById('chat-form');
         const body = document.getElementById('chat-body');
         const sendBtn = document.getElementById('chat-send');
+        const scrollTrack = document.getElementById('chat-scroll-track');
+        const scrollThumb = document.getElementById('chat-scroll-thumb');
         if (!form || !body || !sendBtn) return;
 
         const prefilled = body.value;
+        const maxH = 112;
+        let isSending = false;
 
-        // Tinggi kolom pesan mengikuti isi, tombol kirim aktif hanya jika ada teks
+        function syncThumb() {
+            if (!scrollTrack || !scrollThumb) return;
+            const isOverflow = body.scrollHeight > maxH + 1;
+            scrollTrack.classList.toggle('opacity-0', !isOverflow);
+            scrollTrack.classList.toggle('pointer-events-none', !isOverflow);
+            if (!isOverflow) return;
+
+            const trackH = scrollTrack.clientHeight;
+            if (trackH <= 0) return;
+
+            const thumbH = Math.max(24, Math.round((body.clientHeight / body.scrollHeight) * trackH));
+            const maxScroll = Math.max(1, body.scrollHeight - body.clientHeight);
+            const maxTop = Math.max(0, trackH - thumbH);
+            const thumbTop = Math.min(maxTop, Math.max(0, Math.round((body.scrollTop / maxScroll) * maxTop)));
+
+            scrollThumb.style.height = thumbH + 'px';
+            scrollThumb.style.transform = 'translateY(' + thumbTop + 'px)';
+        }
+
         function sync() {
+            const prevScroll = body.scrollTop;
             body.style.height = 'auto';
-            body.style.height = Math.min(body.scrollHeight, 128) + 'px';
-            sendBtn.disabled = body.value.trim() === '';
+            if (body.scrollHeight > maxH) {
+                body.style.height = maxH + 'px';
+                body.style.overflowY = 'auto';
+                body.scrollTop = prevScroll;
+            } else {
+                body.style.height = body.scrollHeight + 'px';
+                body.style.overflowY = 'hidden';
+            }
+            sendBtn.disabled = isSending || body.value.trim() === '';
+            syncThumb();
         }
         body.addEventListener('input', sync);
+        body.addEventListener('scroll', syncThumb, { passive: true });
+        window.addEventListener('resize', syncThumb);
         sync();
 
-        // Enter kirim, Shift+Enter baris baru
+        if (scrollTrack && scrollThumb) {
+            let dragging = false;
+            let startY = 0;
+            let startScroll = 0;
+
+            scrollTrack.addEventListener('pointerdown', function (e) {
+                if (body.scrollHeight <= maxH + 1) return;
+                e.preventDefault();
+                dragging = true;
+                startY = e.clientY;
+                startScroll = body.scrollTop;
+                scrollTrack.setPointerCapture(e.pointerId);
+            });
+
+            scrollTrack.addEventListener('pointermove', function (e) {
+                if (!dragging) return;
+                const trackH = scrollTrack.clientHeight;
+                const thumbH = scrollThumb.offsetHeight;
+                const maxTop = Math.max(1, trackH - thumbH);
+                const maxScroll = Math.max(1, body.scrollHeight - body.clientHeight);
+                const deltaY = e.clientY - startY;
+                body.scrollTop = startScroll + (deltaY / maxTop) * maxScroll;
+                syncThumb();
+            });
+
+            const stopDrag = function () { dragging = false; };
+            scrollTrack.addEventListener('pointerup', stopDrag);
+            scrollTrack.addEventListener('pointercancel', stopDrag);
+        }
+
         body.addEventListener('keydown', function (e) {
             if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
                 e.preventDefault();
-                if (body.value.trim() !== '') form.requestSubmit();
+                if (!isSending && body.value.trim() !== '') form.requestSubmit();
             }
         });
 
-        // Balasan cepat
         document.querySelectorAll('.quick-reply').forEach(function (chip) {
             chip.addEventListener('click', function () {
                 const text = chip.dataset.quick;
@@ -305,10 +769,9 @@
             });
         });
 
-        // Lepas lampiran produk (tidak ikut terkirim)
         const attached = document.getElementById('attached-product');
         const attachedId = document.getElementById('attached-product-id');
-        document.getElementById('detach-product')?.addEventListener('click', function () {
+        function dismissAttachment() {
             attachedId?.remove();
             if (attached) {
                 attached.style.opacity = '0';
@@ -316,12 +779,50 @@
                 requestAnimationFrame(() => { attached.style.maxHeight = '0px'; attached.style.paddingTop = '0'; attached.style.paddingBottom = '0'; });
                 setTimeout(() => attached.remove(), 320);
             }
-        });
+        }
+        document.getElementById('detach-product')?.addEventListener('click', dismissAttachment);
 
-        // Status mengirim
-        form.addEventListener('submit', function () {
+        // Kirim pesan via AJAX tanpa reload halaman
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            if (isSending || body.value.trim() === '') return;
+
+            isSending = true;
             sendBtn.disabled = true;
-            document.getElementById('send-icon').classList.add('animate-pulse');
+            const sendIcon = document.getElementById('send-icon');
+            sendIcon?.classList.add('animate-pulse');
+
+            try {
+                const formData = new FormData(form);
+                const res = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    body: formData,
+                });
+
+                if (!res.ok) {
+                    form.submit();
+                    return;
+                }
+
+                body.value = '';
+                dismissAttachment();
+                await fetchLiveMessages();
+                if (chatBox) {
+                    chatBox.scrollTo({ top: chatBox.scrollHeight, behavior: 'smooth' });
+                }
+            } catch (err) {
+                form.submit();
+            } finally {
+                isSending = false;
+                sendIcon?.classList.remove('animate-pulse');
+                sync();
+                body.focus();
+            }
         });
 
         body.focus();
