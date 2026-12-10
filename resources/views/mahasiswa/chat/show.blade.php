@@ -111,6 +111,27 @@
             background: transparent !important;
         }
 
+        .reply-quote-box {
+            display: block;
+            max-width: 190px;
+            padding: 3px 7px;
+            margin-bottom: 4px;
+            border-radius: 7px;
+            border-left-width: 2.5px;
+            border-left-style: solid;
+            font-size: 10.5px;
+            line-height: 1.25;
+        }
+
+        .reply-quote-clamp {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            word-break: break-word;
+            margin-top: 1px;
+        }
+
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation: none !important; transition: none !important; }
         }
@@ -242,12 +263,21 @@
                                             @php
                                                 $rSender = $msg->replyTo->sender;
                                                 $rIsAdmin = ($rSender?->role ?? '') === 'admin' || ($rSender && method_exists($rSender, 'isAdmin') && $rSender->isAdmin());
-                                                $rAuthor = $msg->replyTo->sender_id === auth()->id() ? 'Anda' : ($rIsAdmin ? 'ADMIN JUALIN' : ($rSender?->name ?? 'Pengguna'));
+                                                $rIsSelf = (int) $msg->replyTo->sender_id === (int) auth()->id();
+                                                $rAuthor = $rIsSelf ? 'Anda' : ($rIsAdmin ? 'ADMIN JUALIN' : ($rSender?->name ?? 'Pengguna'));
                                                 $rText = !empty($msg->replyTo->deleted_at) ? 'Pesan telah dihapus' : ($msg->replyTo->body ?: ($msg->replyTo->product->nama_barang ?? 'Produk dilampirkan'));
+
+                                                if ($isMe) {
+                                                    $quoteBoxStyle = 'background: rgba(124, 45, 18, 0.22); border-left-color: ' . ($rIsSelf ? '#fde047' : '#fed7aa') . '; color: rgba(255,255,255,0.95);';
+                                                    $quoteAuthorStyle = $rIsSelf ? 'color: #fef08a;' : 'color: #ffedd5;';
+                                                } else {
+                                                    $quoteBoxStyle = 'background: #fff7ed; border-left-color: ' . ($rIsSelf ? '#ea580c' : '#c026d3') . '; color: #44403c;';
+                                                    $quoteAuthorStyle = $rIsSelf ? 'color: #c2410c;' : 'color: #a21caf;';
+                                                }
                                             @endphp
-                                            <div class="mb-1.5 px-2.5 py-1 rounded-lg text-xs border-l-2 {{ $isMe ? 'bg-orange-700/25 border-white/85 text-white/95' : 'bg-orange-50/90 border-orange-400 text-stone-700' }}">
-                                                <p class="font-bold text-[10px] {{ $isMe ? 'text-white' : 'text-orange-700' }}">{{ $rAuthor }}</p>
-                                                <p class="truncate mt-0.5 {{ !empty($msg->replyTo->deleted_at) ? 'italic opacity-80' : '' }}">{{ $rText }}</p>
+                                            <div class="reply-quote-box" style="{{ $quoteBoxStyle }}">
+                                                <p class="font-bold text-[10px] leading-none truncate" style="{{ $quoteAuthorStyle }}">{{ $rAuthor }}</p>
+                                                <p class="reply-quote-clamp {{ !empty($msg->replyTo->deleted_at) ? 'italic opacity-80' : '' }}">{{ $rText }}</p>
                                             </div>
                                         @endif
 
@@ -346,10 +376,10 @@
                 Pesan resmi dari Admin bersifat satu arah dan tidak dapat dibalas.
             </div>
         @else
-            <div id="reply-preview-bar" class="hidden px-4 sm:px-6 py-2.5 bg-orange-50/90 border-t border-orange-200 items-center justify-between gap-3 shrink-0">
-                <div class="min-w-0 border-l-4 border-orange-500 pl-2.5">
-                    <p id="reply-preview-author" class="text-[11px] font-bold text-orange-700 truncate"></p>
-                    <p id="reply-preview-text" class="text-xs text-stone-600 truncate"></p>
+            <div id="reply-preview-bar" class="hidden px-4 sm:px-6 py-2 bg-orange-50/90 border-t border-orange-200 items-center justify-between gap-3 shrink-0">
+                <div class="min-w-0 flex-1 border-l-4 border-orange-500 pl-2.5">
+                    <p id="reply-preview-author" class="text-[11px] font-bold leading-tight text-orange-700 truncate"></p>
+                    <p id="reply-preview-text" class="text-xs text-stone-600 reply-quote-clamp leading-tight"></p>
                 </div>
                 <button type="button" id="cancel-reply-btn" aria-label="Batalkan balasan" class="shrink-0 w-7 h-7 rounded-full bg-white ring-1 ring-orange-200 text-stone-500 hover:text-orange-700 flex items-center justify-center text-sm font-bold cursor-pointer">
                     &times;
@@ -543,7 +573,7 @@
         function closeAllMessageMenus() {
             chatBox?.querySelectorAll('.msg-action-menu').forEach(menu => {
                 menu.classList.add('hidden');
-                menu.classList.remove('bottom-7', 'top-7');
+                menu.classList.remove('bottom-6', 'top-6', 'bottom-7', 'top-7');
             });
         }
 
@@ -670,12 +700,21 @@
             if (isDeleted) {
                 bodyHtml = `<div class="px-3.5 py-2 rounded-2xl text-xs sm:text-sm italic ${isMe ? 'bg-orange-50/90 text-orange-700/80 ring-1 ring-orange-200/80 rounded-br-md' : 'bg-stone-100/90 text-stone-500 ring-1 ring-stone-200/80 rounded-bl-md'}">Pesan telah dihapus</div>`;
             } else if (msg.body) {
-                const replyQuoteHtml = msg.reply_to
-                    ? `<div class="mb-1.5 px-2.5 py-1 rounded-lg text-xs border-l-2 ${isMe ? 'bg-orange-700/25 border-white/85 text-white/95' : 'bg-orange-50/90 border-orange-400 text-stone-700'}">
-                            <p class="font-bold text-[10px] ${isMe ? 'text-white' : 'text-orange-700'}">${escapeHtml(msg.reply_to.sender_name)}</p>
-                            <p class="truncate mt-0.5">${escapeHtml(msg.reply_to.excerpt)}</p>
-                       </div>`
-                    : '';
+                let replyQuoteHtml = '';
+                if (msg.reply_to) {
+                    const rIsSelf = msg.reply_to.sender_name === 'Anda';
+                    const quoteBoxStyle = isMe
+                        ? `background: rgba(124, 45, 18, 0.22); border-left-color: ${rIsSelf ? '#fde047' : '#fed7aa'}; color: rgba(255,255,255,0.95);`
+                        : `background: #fff7ed; border-left-color: ${rIsSelf ? '#ea580c' : '#c026d3'}; color: #44403c;`;
+                    const quoteAuthorStyle = isMe
+                        ? `color: ${rIsSelf ? '#fef08a' : '#ffedd5'};`
+                        : `color: ${rIsSelf ? '#c2410c' : '#a21caf'};`;
+
+                    replyQuoteHtml = `<div class="reply-quote-box" style="${quoteBoxStyle}">
+                        <p class="font-bold text-[10px] leading-none truncate" style="${quoteAuthorStyle}">${escapeHtml(msg.reply_to.sender_name)}</p>
+                        <p class="reply-quote-clamp">${escapeHtml(msg.reply_to.excerpt)}</p>
+                    </div>`;
+                }
 
                 const replyOptionHtml = !isAdminPartner
                     ? `<button type="button"
