@@ -17,25 +17,33 @@ class MahasiswaController extends Controller
         $search = $request->get('search');
 
         // Ambil produk yang tersedia dengan filter pencarian / kategori / penjual
-        $products = Product::with(['category', 'user'])
+        $products = Product::with(['category', 'user', 'tags'])
             ->where('status', 'tersedia')
             ->when($categoryId, function ($query, $categoryId) {
                 return $query->where('category_id', $categoryId);
             })
             ->when($search, function ($query, $search) {
-                return $query->where(function ($q) use ($search) {
+                $cleanTag = ltrim(mb_strtolower(trim($search)), '#');
+
+                return $query->where(function ($q) use ($search, $cleanTag) {
                     $q->where('nama_barang', 'like', "%{$search}%")
+                        ->orWhere('deskripsi', 'like', "%{$search}%")
                         ->orWhereHas('category', function ($catQuery) use ($search) {
                             $catQuery->where('nama_kategori', 'like', "%{$search}%");
                         })
                         ->orWhereHas('user', function ($userQuery) use ($search) {
                             $userQuery->where('name', 'like', "%{$search}%");
+                        })
+                        ->when($cleanTag !== '', function ($tagWrap) use ($cleanTag) {
+                            $tagWrap->orWhereHas('tags', function ($tagQuery) use ($cleanTag) {
+                                $tagQuery->where('name', 'like', "%{$cleanTag}%");
+                            });
                         });
                 });
             })
             ->inRandomOrder()
             ->get();
-
+            
         $categories = Category::all();
 
         return view('mahasiswa.dashboard', compact('products', 'categories'));

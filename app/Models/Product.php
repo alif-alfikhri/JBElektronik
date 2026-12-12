@@ -65,6 +65,11 @@ class Product extends Model
         return $this->hasMany(ProductPhoto::class)->orderBy('sort_order');
     }
 
+    public function tags()
+    {
+        return $this->belongsToMany(Tag::class, 'product_tag');
+    }
+    
     // Helper agar tetap kompatibel dengan data lama ($product->foto)
     public function getPrimaryPhotoUrlAttribute(): ?string
     {

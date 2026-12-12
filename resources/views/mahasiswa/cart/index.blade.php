@@ -35,6 +35,8 @@
         input[type="checkbox"].cart-check,
         input[type="checkbox"]#select-all { accent-color: #f97316; }
 
+        .cart-scroll { scrollbar-width: thin; scrollbar-color: #fdba74 transparent; }
+
         .progress-track { transition: width .4s cubic-bezier(.22,1,.36,1); }
 
         @media (prefers-reduced-motion: reduce) {
@@ -137,6 +139,8 @@
                     </span>
                 </div>
 
+                <!-- Area gulir: tinggi dibatasi agar halaman tidak memanjang -->
+                <div class="cart-scroll max-h-[34rem] overflow-y-auto space-y-4 p-1 pr-2" tabindex="0" role="region" aria-label="Daftar barang di keranjang">
                 @foreach($carts as $cart)
                     <article class="cart-card pop-in group relative bg-white ring-1 ring-orange-100 rounded-3xl p-4 sm:p-5 shadow-sm hover:shadow-2xl hover:shadow-orange-300/40 hover:ring-orange-300 hover:-translate-y-0.5 transition-all duration-300 overflow-hidden"
                              style="animation-delay: {{ min($loop->index, 8) * 60 }}ms"
@@ -195,6 +199,7 @@
                         </div>
                     </article>
                 @endforeach
+                </div>
             </div>
 
             <!-- Ringkasan -->

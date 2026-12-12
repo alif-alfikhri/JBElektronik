@@ -73,6 +73,21 @@
     $isAvailable    = $product->status == 'tersedia';
     $descLong       = mb_strlen((string) $product->deskripsi) > 120; // Batasi panjang deskripsi agar proporsional
     $isOwner        = auth()->id() == $product->user_id;
+
+    // Escape teks dulu agar aman dari XSS, lalu ubah #tagar menjadi link tebal
+    $escapedDesc = e((string) $product->deskripsi);
+    $formattedDesc = preg_replace_callback(
+        '/(^|\s)(#([\p{L}\p{N}_-]{1,40}))/u',
+        function ($m) {
+            $prefix  = $m[1];
+            $fullTag = $m[2];
+            $tagName = mb_strtolower($m[3]);
+            $url     = route('mahasiswa.dashboard', ['search' => '#' . $tagName]);
+
+            return $prefix . '<a href="' . e($url) . '" class="font-bold text-orange-600 hover:text-orange-700 hover:underline">' . $fullTag . '</a>';
+        },
+        $escapedDesc
+    );
 @endphp
 
 <div class="max-w-5xl mx-auto pb-24 lg:pb-8 px-4 sm:px-6">
@@ -247,8 +262,7 @@
                             <span class="w-1 h-3.5 rounded-full bg-orange-500"></span>
                             <h4 class="font-display font-bold text-stone-900 text-[10px] uppercase tracking-widest">Deskripsi</h4>
                         </div>
-                        <div id="desc-box" class="text-[13px] text-stone-600 whitespace-pre-line leading-relaxed flex-1 {{ $descLong ? 'desc-clamped' : '' }}">{{ $product->deskripsi }}</div>
-                        @if($descLong)
+                        <div id="desc-box" class="text-[13px] text-stone-600 whitespace-pre-line leading-relaxed flex-1 {{ $descLong ? 'desc-clamped' : '' }}">{!! $formattedDesc !!}</div>                        @if($descLong)
                             <button type="button" id="desc-toggle" class="mt-2 text-[11px] font-bold text-orange-600 hover:text-orange-700 underline underline-offset-2 cursor-pointer self-start">Baca selengkapnya</button>
                         @endif
                     </div>

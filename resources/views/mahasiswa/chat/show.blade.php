@@ -113,6 +113,7 @@
 
         .reply-quote-box {
             display: block;
+            min-width: 120px;
             max-width: 190px;
             padding: 3px 7px;
             margin-bottom: 4px;
@@ -125,7 +126,7 @@
 
         .reply-quote-clamp {
             display: -webkit-box;
-            -webkit-line-clamp: 2;
+            -webkit-line-clamp: 1;
             -webkit-box-orient: vertical;
             overflow: hidden;
             word-break: break-word;
@@ -258,7 +259,7 @@
                                         Pesan telah dihapus
                                     </div>
                                 @elseif($msg->body)
-                                    <div class="relative inline-flex flex-col max-w-full px-3.5 py-2 {{ $hasMenu ? 'pr-7' : '' }} rounded-2xl text-sm leading-relaxed break-words whitespace-pre-line {{ $isMe ? 'bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 text-white rounded-br-md shadow-md shadow-orange-300/40' : 'bg-white ring-1 ring-orange-100 text-stone-800 rounded-bl-md shadow-sm' }}">
+                                    <div class="relative inline-flex flex-col max-w-full px-3.5 py-2 {{ $hasMenu ? 'pr-7' : '' }} rounded-2xl text-sm leading-relaxed break-words {{ $isMe ? 'bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 text-white rounded-br-md shadow-md shadow-orange-300/40' : 'bg-white ring-1 ring-orange-100 text-stone-800 rounded-bl-md shadow-sm' }}">
                                         @if($msg->replyTo)
                                             @php
                                                 $rSender = $msg->replyTo->sender;
@@ -267,13 +268,9 @@
                                                 $rAuthor = $rIsSelf ? 'Anda' : ($rIsAdmin ? 'ADMIN JUALIN' : ($rSender?->name ?? 'Pengguna'));
                                                 $rText = !empty($msg->replyTo->deleted_at) ? 'Pesan telah dihapus' : ($msg->replyTo->body ?: ($msg->replyTo->product->nama_barang ?? 'Produk dilampirkan'));
 
-                                                if ($isMe) {
-                                                    $quoteBoxStyle = 'background: rgba(124, 45, 18, 0.22); border-left-color: ' . ($rIsSelf ? '#fde047' : '#fed7aa') . '; color: rgba(255,255,255,0.95);';
-                                                    $quoteAuthorStyle = $rIsSelf ? 'color: #fef08a;' : 'color: #ffedd5;';
-                                                } else {
-                                                    $quoteBoxStyle = 'background: #fff7ed; border-left-color: ' . ($rIsSelf ? '#ea580c' : '#c026d3') . '; color: #44403c;';
-                                                    $quoteAuthorStyle = $rIsSelf ? 'color: #c2410c;' : 'color: #a21caf;';
-                                                }
+                                                $quoteColor = $isMe ? ($rIsSelf ? '#fde047' : '#a5f3fc') : ($rIsSelf ? '#c2410c' : '#0e7490');
+                                                $quoteBoxStyle = 'background: ' . ($isMe ? '#c2410c' : '#f1f1f2') . '; border-left-color: ' . $quoteColor . '; color: ' . ($isMe ? '#ffffff' : '#57534e') . ';';
+                                                $quoteAuthorStyle = 'color: ' . $quoteColor . ';';
                                             @endphp
                                             <div class="reply-quote-box" style="{{ $quoteBoxStyle }}">
                                                 <p class="font-bold text-[10px] leading-none truncate" style="{{ $quoteAuthorStyle }}">{{ $rAuthor }}</p>
@@ -281,7 +278,7 @@
                                             </div>
                                         @endif
 
-                                        <span>{{ $msg->body }}</span>
+                                        <span class="whitespace-pre-line">{{ $msg->body }}</span>
 
                                         @if($hasMenu)
                                             <button type="button" aria-label="Opsi pesan"
@@ -703,12 +700,9 @@
                 let replyQuoteHtml = '';
                 if (msg.reply_to) {
                     const rIsSelf = msg.reply_to.sender_name === 'Anda';
-                    const quoteBoxStyle = isMe
-                        ? `background: rgba(124, 45, 18, 0.22); border-left-color: ${rIsSelf ? '#fde047' : '#fed7aa'}; color: rgba(255,255,255,0.95);`
-                        : `background: #fff7ed; border-left-color: ${rIsSelf ? '#ea580c' : '#c026d3'}; color: #44403c;`;
-                    const quoteAuthorStyle = isMe
-                        ? `color: ${rIsSelf ? '#fef08a' : '#ffedd5'};`
-                        : `color: ${rIsSelf ? '#c2410c' : '#a21caf'};`;
+                    const quoteColor = isMe ? (rIsSelf ? '#fde047' : '#a5f3fc') : (rIsSelf ? '#c2410c' : '#0e7490');
+                    const quoteBoxStyle = `background: ${isMe ? '#c2410c' : '#f1f1f2'}; border-left-color: ${quoteColor}; color: ${isMe ? '#ffffff' : '#57534e'};`;
+                    const quoteAuthorStyle = `color: ${quoteColor};`;
 
                     replyQuoteHtml = `<div class="reply-quote-box" style="${quoteBoxStyle}">
                         <p class="font-bold text-[10px] leading-none truncate" style="${quoteAuthorStyle}">${escapeHtml(msg.reply_to.sender_name)}</p>
@@ -744,7 +738,7 @@
                        </div>`
                     : '';
 
-                bodyHtml = `<div class="relative inline-flex flex-col max-w-full px-3.5 py-2 ${hasMenu ? 'pr-7' : ''} rounded-2xl text-sm leading-relaxed break-words whitespace-pre-line ${isMe ? 'bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 text-white rounded-br-md shadow-md shadow-orange-300/40' : 'bg-white ring-1 ring-orange-100 text-stone-800 rounded-bl-md shadow-sm'}">${replyQuoteHtml}<span>${escapeHtml(msg.body)}</span>${menuHtml}</div>`;
+                bodyHtml = `<div class="relative inline-flex flex-col max-w-full px-3.5 py-2 ${hasMenu ? 'pr-7' : ''} rounded-2xl text-sm leading-relaxed break-words ${isMe ? 'bg-gradient-to-br from-orange-500 via-orange-500 to-amber-500 text-white rounded-br-md shadow-md shadow-orange-300/40' : 'bg-white ring-1 ring-orange-100 text-stone-800 rounded-bl-md shadow-sm'}">${replyQuoteHtml}<span class="whitespace-pre-line">${escapeHtml(msg.body)}</span>${menuHtml}</div>`;
             }
 
             const receiptHtml = isMe

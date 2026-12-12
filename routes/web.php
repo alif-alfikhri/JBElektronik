@@ -24,6 +24,9 @@ Route::middleware(['auth'])->prefix('mahasiswa')->name('mahasiswa.')->group(func
     Route::post('/akun/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar.update');
     Route::delete('/akun/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
 
+    Route::get('/tags/suggest', [TokoController::class, 'suggestTags'])
+        ->name('tags.suggest');
+        
     // Route di bawah ini terkunci sampai Nomor WhatsApp diisi
     Route::middleware(['profile.complete'])->group(function () {
         // Dashboard / Katalog Produk

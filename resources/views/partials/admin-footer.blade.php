@@ -14,7 +14,7 @@
     <div class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-fuchsia-400/70 to-transparent" aria-hidden="true"></div>
 
     <div class="relative container mx-auto px-5 sm:px-6 py-8">
-        <div class="grid gap-7 md:grid-cols-3 items-center">
+        <div class="grid gap-7 md:grid-cols-2 items-center">
 
             {{-- Brand --}}
             <div class="flex items-center gap-3">
@@ -33,28 +33,6 @@
                     <p class="text-xs text-violet-200/70 mt-0.5">Moderasi barang &amp; pengawasan kampus PCR</p>
                 </div>
             </div>
-
-            {{-- Pintasan tab --}}
-            <nav class="flex flex-wrap items-center justify-center gap-2" aria-label="Pintasan Admin">
-                @foreach([
-                    ['Moderasi', 1, '#moderasi-barang', 'moderasi'],
-                    ['Pengguna', 2, '#daftar-pengguna', 'pengguna'],
-                    ['Barang', 3, '#daftar-barang', 'barang'],
-                    ['Laporan', 4, '#laporan-masuk', 'laporan'],
-                ] as [$label, $idx, $hash, $key])
-                    <a
-                        href="{{ route('admin.dashboard') }}{{ $hash }}"
-                        data-admin-tab-trigger="{{ $key }}"
-                        data-admin-tab-index="{{ $idx }}"
-                        title="Buka tab {{ $label }} (tekan {{ $idx + 1 }})"
-                        class="group relative overflow-hidden inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold text-violet-100 bg-white/5 ring-1 ring-white/10 hover:bg-white/15 hover:text-white hover:-translate-y-0.5 hover:ring-fuchsia-400/40 hover:shadow-lg hover:shadow-fuchsia-900/40 transition-all duration-300"
-                    >
-                        <span class="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" aria-hidden="true"></span>
-                        <span class="relative">{{ $label }}</span>
-                        <kbd class="relative hidden sm:inline-flex items-center justify-center min-w-[18px] h-[18px] text-[10px] font-bold rounded bg-white/10 text-violet-200 group-hover:bg-white/20 group-hover:text-white transition-colors">{{ $idx + 1 }}</kbd>
-                    </a>
-                @endforeach
-            </nav>
 
             {{-- Status --}}
             <div class="flex flex-col items-center md:items-end gap-2 text-xs text-violet-200/75">

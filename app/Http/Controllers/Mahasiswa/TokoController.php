@@ -8,6 +8,8 @@ use App\Models\Product;
 use App\Models\Category;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use App\Models\Tag;
+use Illuminate\Support\Str;
 
 class TokoController extends Controller
 {
@@ -59,6 +61,8 @@ class TokoController extends Controller
             'titik_lokasi' => $request->titik_lokasi,
             'status' => 'pending',
         ]);
+
+        $this->syncHashtags($product, $request->deskripsi);
 
         $firstPhotoPath = null;
         foreach ($request->file('fotos', []) as $index => $file) {
@@ -196,6 +200,61 @@ class TokoController extends Controller
             'rejection_reason' => $nextRejectionReason,
         ]);
 
+        $this->syncHashtags($product, $request->deskripsi);
+
         return redirect()->route('mahasiswa.toko.index')->with('success', 'Barang dagangan berhasil diperbarui!');
+    }
+
+        public function suggestTags(Request $request)
+    {
+        $q = ltrim(mb_strtolower(trim((string) $request->get('q', ''))), '#');
+
+        $tags = Tag::query()
+            ->when($q !== '', function ($query) use ($q) {
+                $query->where('name', 'like', "{$q}%")
+                    ->orWhere('name', 'like', "%{$q}%");
+            })
+            ->withCount(['products' => function ($query) {
+                $query->where('status', '!=', 'dihapus');
+            }])
+            ->orderByRaw('CASE WHEN name LIKE ? THEN 0 ELSE 1 END', ["{$q}%"])
+            ->orderByDesc('products_count')
+            ->orderBy('name')
+            ->limit(8)
+            ->get(['id', 'name']);
+
+        return response()->json([
+            'tags' => $tags->map(fn ($tag) => [
+                'name' => $tag->name,
+                'count' => (int) $tag->products_count,
+            ])->values(),
+        ]);
+    }
+
+    private function syncHashtags(Product $product, ?string $description): void
+    {
+        preg_match_all('/(?:^|\s)#([\p{L}\p{N}_-]{1,40})/u', (string) $description, $matches);
+
+        $tagNames = collect($matches[1] ?? [])
+            ->map(fn ($tag) => mb_strtolower(trim($tag)))
+            ->filter()
+            ->unique()
+            ->values();
+
+        $tagIds = $tagNames->map(function ($name) {
+            $slug = Str::slug($name);
+            if ($slug === '') {
+                return null;
+            }
+
+            $tag = Tag::firstOrCreate(
+                ['slug' => $slug],
+                ['name' => $name]
+            );
+
+            return $tag->id;
+        })->filter()->values();
+
+        $product->tags()->sync($tagIds);
     }
 }

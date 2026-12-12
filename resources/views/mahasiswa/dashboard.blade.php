@@ -176,15 +176,7 @@
                             <p class="font-display text-xl sm:text-2xl font-extrabold tabular-nums mt-1" data-countup="{{ $videoCount }}">{{ $videoCount }}</p>
                         </div>
                     </div>
-
-                    @if(request('search') || request('category'))
-                        <a href="{{ route('mahasiswa.dashboard') }}"
-                           class="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-orange-700 bg-white hover:bg-orange-50 px-4 py-2 rounded-full shadow-md hover:-translate-y-0.5 transition-all">
-                            Reset filter pencarian <span aria-hidden="true">&times;</span>
-                        </a>
-                    @endif
                 </div>
-
                 {{-- Right: floating product previews --}}
                 @if($heroProducts->count() > 0)
                     <div class="relative h-64 lg:h-80 hidden md:block">
@@ -304,7 +296,17 @@
                         @endforeach
                     </div>
                 </div>
-                <p id="result-count" class="shrink-0 text-xs font-semibold text-orange-700 bg-orange-50 border border-orange-100 px-3 py-1.5 rounded-full" aria-live="polite"></p>
+                <div class="shrink-0 flex items-center gap-2">
+                    @if(request('search') || request('category'))
+                        <a href="{{ route('mahasiswa.dashboard') }}"
+                           title="Hapus filter pencarian"
+                           class="inline-flex items-center gap-1.5 text-xs font-bold text-orange-600 bg-orange-50 hover:bg-orange-100 border border-orange-200 px-3 py-1.5 rounded-full transition-colors">
+                            <span>{{ request('search') ?: 'Reset' }}</span>
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </a>
+                    @endif
+                    <p id="result-count" class="text-xs font-semibold text-orange-700 bg-orange-50 border border-orange-100 px-3 py-1.5 rounded-full" aria-live="polite"></p>
+                </div>
             </div>
         </section>
 
@@ -314,11 +316,18 @@
                 @foreach($products as $product)
                     @php
                         $hasVideo = $product->video_review && $product->video_review !== '-';
+                        $tagsText = $product->tags
+                            ->map(fn ($t) => $t->name . ' #' . $t->name)
+                            ->implode(' ');
                         $searchBlob = \Illuminate\Support\Str::lower(
-                            $product->nama_barang . ' ' . ($product->user->name ?? '') . ' ' . ($product->titik_lokasi ?? '') . ' ' . $catLabel($product)
+                            $product->nama_barang . ' ' .
+                            ($product->user->name ?? '') . ' ' .
+                            ($product->titik_lokasi ?? '') . ' ' .
+                            $catLabel($product) . ' ' .
+                            $tagsText . ' ' .
+                            ($product->deskripsi ?? '')
                         );
-                        $sellerName = $product->user->name ?? 'Mahasiswa';
-                        $sellerAvatar = !empty($product->user->avatar ?? null)
+                        $sellerName = $product->user->name ?? 'Mahasiswa';                        $sellerAvatar = !empty($product->user->avatar ?? null)
                             ? asset('storage/' . $product->user->avatar)
                             : null;
                     @endphp

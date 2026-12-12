@@ -40,6 +40,66 @@
 
     #fotosDropzone.drag-on { background: linear-gradient(135deg, #ffedd5, #fef3c7); border-color: #f97316; transform: scale(1.01); }
 
+    /* Editor Deskripsi Hashtag Oranye */
+    .hashtag-editor {
+        position: relative;
+        border-radius: 1rem;
+        background-color: rgba(255, 247, 237, 0.5);
+        border: 1px solid rgba(254, 215, 170, 0.9);
+        transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+    .hashtag-editor:focus-within {
+        background-color: #ffffff;
+        border-color: #f97316;
+        box-shadow: 0 0 0 4px rgba(254, 215, 170, 0.65);
+    }
+    .hashtag-backdrop,
+    .hashtag-textarea {
+        font-family: inherit;
+        font-size: 0.875rem;
+        line-height: 1.5rem;
+        padding: 0.75rem 1rem;
+        letter-spacing: normal;
+        word-spacing: normal;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        tab-size: 4;
+    }
+    .hashtag-backdrop {
+        position: absolute;
+        inset: 0;
+        color: #292524;
+        pointer-events: none;
+        overflow: hidden;
+        user-select: none;
+        border-radius: inherit;
+    }
+    .hashtag-backdrop .hashtag-token {
+        color: #f97316;
+        font-weight: inherit;
+        text-shadow: 0.35px 0 0 currentColor;
+    }
+    .hashtag-textarea {
+        position: relative;
+        display: block;
+        width: 100%;
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        outline: none !important;
+        color: transparent;
+        -webkit-text-fill-color: transparent;
+        caret-color: #f97316;
+    }
+    .hashtag-textarea::placeholder {
+        color: #a8a29e;
+        -webkit-text-fill-color: #a8a29e;
+    }
+    .hashtag-textarea::selection {
+        background: rgba(249, 115, 22, 0.22);
+    }
+
     @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { animation: none !important; transition: none !important; }
     }
@@ -203,8 +263,16 @@
                         <label for="deskripsi" class="block text-sm font-semibold text-stone-700">Deskripsi &amp; kondisi <span class="text-red-400">*</span></label>
                         <span id="deskripsi-count" class="text-xs text-stone-400 tabular-nums">0 karakter</span>
                     </div>
-                    <textarea id="deskripsi" name="deskripsi" rows="5" required class="{{ $fieldCls }} resize-y"
-                        placeholder="Jelaskan kondisi fisik, kelengkapan, dan minus barang...">{{ old('deskripsi', $product->deskripsi ?? '') }}</textarea>
+                    <div class="relative">
+                        <div class="hashtag-editor">
+                            <div id="deskripsi-backdrop" class="hashtag-backdrop" aria-hidden="true"></div>
+                            <textarea id="deskripsi" name="deskripsi" rows="5" required class="hashtag-textarea resize-y"
+                                placeholder="Jelaskan kondisi fisik, kelengkapan, minus, dan ketik # untuk menambah tagar (contoh: #laptop #mulus)...">{{ old('deskripsi', $product->deskripsi ?? '') }}</textarea>
+                        </div>
+                        <div id="hashtag-menu"
+                             class="hidden absolute left-0 right-0 mt-1.5 z-40 rounded-2xl bg-white/95 backdrop-blur-xl ring-1 ring-orange-200/80 shadow-xl shadow-orange-950/10 p-1.5 max-h-52 overflow-y-auto">
+                        </div>
+                    </div>
                     <div class="flex flex-wrap gap-1.5 mt-3">
                         <span class="text-[11px] text-stone-500 self-center mr-1 font-semibold">Tambah cepat:</span>
                         @foreach(['Kondisi: ', 'Kelengkapan: ', 'Minus: ', 'Alasan dijual: ', 'Lama pemakaian: '] as $starter)
@@ -476,8 +544,189 @@
         });
 
         const desc = $('deskripsi');
+        const descBackdrop = $('deskripsi-backdrop');
+        const hashtagMenu = $('hashtag-menu');
+        const tagSuggestUrl = @json(route('mahasiswa.tags.suggest'));
+
+        const escapeHtml = str => String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+
+        let activeTagMatch = null;
+        let tagOptions = [];
+        let tagActiveIdx = 0;
+        let tagFetchController = null;
+
+        function syncBackdrop() {
+            if (!desc || !descBackdrop) return;
+            const val = desc.value;
+            const highlighted = escapeHtml(val).replace(
+                /(^|\s)(#[\p{L}\p{N}_-]+)/gu,
+                '$1<span class="hashtag-token">$2</span>'
+            );
+            descBackdrop.innerHTML = highlighted + (val.endsWith('\n') ? '\n ' : '');
+            descBackdrop.scrollTop = desc.scrollTop;
+            descBackdrop.scrollLeft = desc.scrollLeft;
+        }
+
+        function getActiveHashtag() {
+            const pos = desc.selectionStart ?? 0;
+            const before = desc.value.slice(0, pos);
+            const match = before.match(/(?:^|\s)#([\p{L}\p{N}_-]*)$/u);
+            if (!match) return null;
+
+            const query = match[1].toLowerCase();
+            const start = pos - (query.length + 1);
+            return { query, start, end: pos };
+        }
+
+        function hideHashtagMenu() {
+            if (!hashtagMenu) return;
+            hashtagMenu.classList.add('hidden');
+            hashtagMenu.innerHTML = '';
+            activeTagMatch = null;
+            tagOptions = [];
+            tagActiveIdx = 0;
+        }
+
+        function updateMenuHighlight() {
+            if (!hashtagMenu) return;
+            hashtagMenu.querySelectorAll('button[data-tag-idx]').forEach((btn, idx) => {
+                const isOn = idx === tagActiveIdx;
+                btn.className = 'w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-xs font-semibold transition-colors cursor-pointer ' +
+                    (isOn ? 'bg-orange-50 text-orange-600' : 'text-stone-700 hover:bg-orange-50/70 hover:text-orange-600');
+            });
+        }
+
+        function applyHashtag(tagName) {
+            if (!activeTagMatch) return;
+            const clean = String(tagName).replace(/^#+/, '').trim().toLowerCase();
+            if (!clean) return;
+
+            const before = desc.value.slice(0, activeTagMatch.start);
+            const after = desc.value.slice(activeTagMatch.end);
+            const spacer = after.startsWith(' ') ? '' : ' ';
+            const inserted = '#' + clean + spacer;
+
+            desc.value = before + inserted + after;
+            const cursor = before.length + inserted.length;
+            desc.focus();
+            desc.setSelectionRange(cursor, cursor);
+
+            hideHashtagMenu();
+            countDesc();
+            syncBackdrop();
+        }
+
+        function renderHashtagMenu(serverTags, query) {
+            if (!hashtagMenu) return;
+            const q = (query || '').toLowerCase();
+            const exactFound = serverTags.some(t => t.name.toLowerCase() === q);
+
+            const items = serverTags.map(t => ({
+                value: t.name,
+                label: '#' + t.name,
+                badge: t.count > 0 ? t.count + ' barang' : 'Tagar',
+                isNew: false,
+            }));
+
+            if (q && !exactFound) {
+                items.push({
+                    value: q,
+                    label: '#' + q,
+                    badge: 'Buat baru',
+                    isNew: true,
+                });
+            }
+
+            if (!items.length) {
+                hideHashtagMenu();
+                return;
+            }
+
+            tagOptions = items;
+            tagActiveIdx = 0;
+
+            hashtagMenu.innerHTML = items.map((item, idx) => `
+                <button type="button" data-tag-idx="${idx}"
+                    class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-xs font-semibold transition-colors cursor-pointer ${idx === 0 ? 'bg-orange-50 text-orange-600' : 'text-stone-700 hover:bg-orange-50/70 hover:text-orange-600'}">
+                    <span class="truncate">
+                        <span class="text-orange-500 font-bold">${escapeHtml(item.label)}</span>
+                    </span>
+                    <span class="shrink-0 text-[10px] px-2 py-0.5 rounded-full ${item.isNew ? 'bg-amber-100 text-amber-800' : 'bg-orange-100/70 text-orange-700'}">
+                        ${escapeHtml(item.badge)}
+                    </span>
+                </button>
+            `).join('');
+
+            hashtagMenu.querySelectorAll('button[data-tag-idx]').forEach(btn => {
+                btn.addEventListener('mousedown', function (e) {
+                    e.preventDefault();
+                    const picked = tagOptions[Number(this.dataset.tagIdx)];
+                    if (picked) applyHashtag(picked.value);
+                });
+            });
+
+            hashtagMenu.classList.remove('hidden');
+        }
+
+        async function handleHashtagInput() {
+            syncBackdrop();
+            const match = getActiveHashtag();
+            if (!match) {
+                hideHashtagMenu();
+                return;
+            }
+
+            activeTagMatch = match;
+            if (tagFetchController) tagFetchController.abort();
+            tagFetchController = new AbortController();
+
+            try {
+                const res = await fetch(`${tagSuggestUrl}?q=${encodeURIComponent(match.query)}`, {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    signal: tagFetchController.signal,
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!activeTagMatch || activeTagMatch.start !== match.start) return;
+                renderHashtagMenu(Array.isArray(data.tags) ? data.tags : [], match.query);
+            } catch (e) {
+                if (e.name !== 'AbortError') hideHashtagMenu();
+            }
+        }
+
         const countDesc = () => { $('deskripsi-count').textContent = desc.value.length + ' karakter'; };
-        desc.addEventListener('input', countDesc); countDesc();
+        desc.addEventListener('input', () => { countDesc(); handleHashtagInput(); });
+        desc.addEventListener('click', handleHashtagInput);
+        desc.addEventListener('scroll', syncBackdrop);
+        desc.addEventListener('keydown', function (e) {
+            if (!hashtagMenu || hashtagMenu.classList.contains('hidden') || !tagOptions.length) return;
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                tagActiveIdx = (tagActiveIdx + 1) % tagOptions.length;
+                updateMenuHighlight();
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                tagActiveIdx = (tagActiveIdx - 1 + tagOptions.length) % tagOptions.length;
+                updateMenuHighlight();
+            } else if (e.key === 'Enter' || e.key === 'Tab') {
+                e.preventDefault();
+                applyHashtag(tagOptions[tagActiveIdx].value);
+            } else if (e.key === 'Escape') {
+                hideHashtagMenu();
+            }
+        });
+        desc.addEventListener('blur', () => setTimeout(hideHashtagMenu, 150));
+
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(syncBackdrop).observe(desc);
+        }
+
+        countDesc();
+        syncBackdrop();
 
         document.querySelectorAll('.starter').forEach(function (btn) {
             btn.addEventListener('click', function () {
@@ -486,6 +735,7 @@
                 desc.focus();
                 desc.setSelectionRange(desc.value.length, desc.value.length);
                 countDesc();
+                syncBackdrop();
             });
         });
 

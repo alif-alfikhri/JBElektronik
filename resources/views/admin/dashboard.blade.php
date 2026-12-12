@@ -4,6 +4,20 @@
 
 @push('styles')
 <style>
+    /* Floating Toast Notification - Pure Smooth Transition */
+    .admin-toast {
+        will-change: transform, opacity;
+    }
+    .admin-toast.is-visible {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    .admin-toast.is-hiding {
+        opacity: 0;
+        transform: translate3d(0, -28px, 0) scale(.97);
+        pointer-events: none;
+    }
+
     /* Aurora mesh background */
     .aurora-bg {
         background:
@@ -150,24 +164,34 @@
             </div>
         </div>
 
-        {{-- Alerts --}}
-        @if(session('success'))
-            <div class="mb-5 flex items-start gap-3 p-4 rounded-2xl bg-emerald-50/80 backdrop-blur border border-emerald-200 text-emerald-800 text-sm font-medium">
-                <svg class="w-5 h-5 shrink-0 mt-px text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                <span class="flex-1">{{ session('success') }}</span>
-            </div>
-        @endif
+        {{-- Floating Overlay Alerts (Gradasi + Smooth Slide) --}}
+            @if(session('success') || $errors->any())
+                <div id="admin-toast-container" class="absolute top-0 inset-x-0 z-40 space-y-2.5 pointer-events-none">
+                    @if(session('success'))
+                        <div data-admin-toast class="admin-toast pointer-events-auto flex items-start gap-3 p-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-white border border-white/25 text-sm font-medium shadow-xl shadow-emerald-500/25">
+                            <svg class="w-5 h-5 shrink-0 mt-px text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                            <span class="flex-1">{{ session('success') }}</span>
+                            <button type="button" data-close-toast aria-label="Tutup notifikasi" class="shrink-0 p-1 rounded-lg text-white/80 hover:text-white hover:bg-white/20 transition-colors cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                    @endif
 
-        @if($errors->any())
-            <div class="mb-5 p-4 rounded-2xl bg-rose-50/80 backdrop-blur border border-rose-200 text-rose-800 text-sm">
-                <ul class="list-disc list-inside space-y-1">
-                    @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
-                </ul>
-            </div>
-        @endif
+                    @if($errors->any())
+                        <div data-admin-toast class="admin-toast pointer-events-auto flex items-start gap-3 p-4 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-fuchsia-600 text-white border border-white/25 text-sm font-medium shadow-xl shadow-rose-500/25">
+                            <svg class="w-5 h-5 shrink-0 mt-px text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <ul class="flex-1 list-disc list-inside space-y-1">
+                                @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+                            </ul>
+                            <button type="button" data-close-toast aria-label="Tutup notifikasi" class="shrink-0 p-1 rounded-lg text-white/80 hover:text-white hover:bg-white/20 transition-colors cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                    @endif
+                </div>
+            @endif
 
         <div id="admin-panels-wrapper" class="relative">
-
             {{-- PANEL 0: RINGKASAN --}}
             <section id="ringkasan" data-admin-panel="ringkasan" data-admin-panel-index="0" class="admin-tab-panel space-y-5">
 
@@ -1197,6 +1221,8 @@
                     }, outDuration);
                 }
 
+                const hashMap = {'#ringkasan':0,'#moderasi-barang':1,'#daftar-pengguna':2,'#daftar-barang':3,'#laporan-masuk':4};
+
                 document.querySelectorAll('[data-admin-tab-index]').forEach((trigger) => {
                     trigger.addEventListener('click', function (e) {
                         const targetIndex = Number(this.dataset.adminTabIndex);
@@ -1206,14 +1232,20 @@
                         if (window.location.pathname === new URL(this.href, window.location.origin).pathname) {
                             e.preventDefault();
                             history.replaceState(null, '', hash);
+                            try { sessionStorage.setItem('admin-active-tab', hash); } catch (err) {}
                             switchToTab(targetIndex, false);
                         }
                     });
                 });
 
-                const hashMap = {'#ringkasan':0,'#moderasi-barang':1,'#daftar-pengguna':2,'#daftar-barang':3,'#laporan-masuk':4};
-                if (window.location.hash && Object.prototype.hasOwnProperty.call(hashMap, window.location.hash)) {
-                    switchToTab(hashMap[window.location.hash], true);
+                let initialHash = window.location.hash;
+                if (!initialHash || !Object.prototype.hasOwnProperty.call(hashMap, initialHash)) {
+                    try { initialHash = sessionStorage.getItem('admin-active-tab') || ''; } catch (err) { initialHash = ''; }
+                }
+
+                if (initialHash && Object.prototype.hasOwnProperty.call(hashMap, initialHash)) {
+                    history.replaceState(null, '', initialHash);
+                    switchToTab(hashMap[initialHash], true);
                 } else {
                     setActiveNav(0);
                 }
@@ -1934,6 +1966,77 @@
                     card.style.setProperty('--my', (e.clientY - r.top) + 'px');
                 });
             });
+
+            // Floating toast smooth slide down & slide up (Web Animations API)
+            document.querySelectorAll('[data-admin-toast]').forEach((toast, idx) => {
+                // Animasi masuk (turun dari atas)
+                toast.animate(
+                    [
+                        { opacity: 0, transform: 'translate3d(0, -32px, 0) scale(0.97)' },
+                        { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }
+                    ],
+                    {
+                        duration: 500,
+                        delay: idx * 80,
+                        easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+                        fill: 'both'
+                    }
+                );
+
+                let closed = false;
+                const dismiss = () => {
+                    if (closed) return;
+                    closed = true;
+
+                    // Animasi keluar (naik ke atas)
+                    const exitAnim = toast.animate(
+                        [
+                            { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+                            { opacity: 0, transform: 'translate3d(0, -32px, 0) scale(0.97)' }
+                        ],
+                        {
+                            duration: 450,
+                            easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+                            fill: 'forwards'
+                        }
+                    );
+
+                    exitAnim.onfinish = () => toast.remove();
+                };
+
+                toast.querySelector('[data-close-toast]')?.addEventListener('click', dismiss);
+                setTimeout(dismiss, 4500);
+            });
+
+            // Hapus state tab & scroll saat logout; simpan posisi scroll untuk aksi lainnya
+            document.addEventListener('submit', function (e) {
+                const form = e.target;
+                const logoutUrl = @json(route('logout'));
+                const isLogout = form && (form.action === logoutUrl || form.getAttribute('action')?.includes('/logout'));
+
+                try {
+                    if (isLogout) {
+                        sessionStorage.removeItem('admin-active-tab');
+                        sessionStorage.removeItem('admin-scroll-y');
+                    } else {
+                        sessionStorage.setItem('admin-scroll-y', String(window.scrollY || 0));
+                    }
+                } catch (err) {}
+            });
+
+            // Kembalikan posisi scroll setelah halaman selesai reload
+            try {
+                const savedScrollY = sessionStorage.getItem('admin-scroll-y');
+                if (savedScrollY !== null) {
+                    sessionStorage.removeItem('admin-scroll-y');
+                    const targetY = parseInt(savedScrollY, 10);
+                    if (!Number.isNaN(targetY) && targetY > 0) {
+                        requestAnimationFrame(() => {
+                            window.scrollTo({ top: targetY, behavior: 'instant' });
+                        });
+                    }
+                }
+            } catch (err) {}
         });
 
         // MODAL HELPERS
